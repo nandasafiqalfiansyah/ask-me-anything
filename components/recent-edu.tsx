@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { useLanguage } from '@/lib/language-context'
 
-type Education = {
+export type Education = {
   id: number
   title: string
   institution?: string
@@ -20,7 +20,7 @@ type Education = {
   sort_order: number
 }
 
-const DEFAULT_EDUCATION: Education[] = [
+export const DEFAULT_EDUCATION: Education[] = [
   {
     id: 1,
     title: "Bachelor's Degree in Informatics Engineering",

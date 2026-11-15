@@ -30,6 +30,7 @@ type Certificate = {
   company: string
   issued_date: string
   certificate_url: string | null
+  credential_id: string | null
   pdf_url: string | null
   description: string | null
   sort_order: number
@@ -40,6 +41,7 @@ type CertificateFormData = {
   company: string
   issued_date: string
   certificate_url: string
+  credential_id: string
   pdf_url: string
   description: string
 }
@@ -49,6 +51,7 @@ const initialFormData: CertificateFormData = {
   company: '',
   issued_date: '',
   certificate_url: '',
+  credential_id: '',
   pdf_url: '',
   description: ''
 }
@@ -227,6 +230,7 @@ export default function CrudCertificates() {
         company?: string
         issued_date?: string | null
         certificate_url?: string
+        credential_id?: string
         pdf_url?: string | null
         description?: string | null
       }
@@ -237,6 +241,7 @@ export default function CrudCertificates() {
         company: imported.company || prev.company || 'Dicoding',
         issued_date: imported.issued_date || prev.issued_date,
         certificate_url: imported.certificate_url || sourceUrl,
+        credential_id: imported.credential_id || prev.credential_id,
         pdf_url: imported.pdf_url || prev.pdf_url,
         description: imported.description || prev.description
       }))
@@ -314,6 +319,7 @@ export default function CrudCertificates() {
       company: formData.company.trim(),
       issued_date: formData.issued_date,
       certificate_url: formData.certificate_url.trim() || null,
+      credential_id: formData.credential_id.trim() || null,
       image_url: null,
       pdf_url: pdfUrl,
       description: formData.description.trim() || null
@@ -363,6 +369,7 @@ export default function CrudCertificates() {
       company: cert.company,
       issued_date: cert.issued_date,
       certificate_url: cert.certificate_url || '',
+      credential_id: cert.credential_id || '',
       pdf_url: cert.pdf_url || '',
       description: cert.description || ''
     })
@@ -535,6 +542,16 @@ export default function CrudCertificates() {
               required
             />
           </div>
+        </div>
+
+        <div>
+          <label className='mb-1 block text-sm font-medium'>Credential ID</label>
+          <Input
+            placeholder='ID yang tercantum pada sertifikat resmi'
+            value={formData.credential_id}
+            onChange={e => setFormData(prev => ({ ...prev, credential_id: e.target.value }))}
+            disabled={loading}
+          />
         </div>
 
         <div className='grid gap-4 sm:grid-cols-2'>

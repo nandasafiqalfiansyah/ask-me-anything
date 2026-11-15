@@ -4,10 +4,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { StatCard } from '@/components/ui/StatCard'
 import { Button } from '@/components/ui/button'
-import {
-  VisitorAnalyticsChart,
-  PerformanceAnalyticsChart
-} from '@/components/dashboard-analytics-charts'
+import { VisitorAnalyticsChart } from '@/components/dashboard-analytics-charts'
 import {
   BarChart,
   Bar,
@@ -154,14 +151,7 @@ export function OverviewDummy({ onNavigate }: OverviewProps) {
             count
           }))
           setSkillCategories(categoryData)
-        } else {
-          setSkillCategories([
-            { category: 'Frontend', count: 6 },
-            { category: 'Backend', count: 4 },
-            { category: 'Tools & DevOps', count: 3 },
-            { category: 'Languages', count: 5 }
-          ])
-        }
+        } else setSkillCategories([])
       } catch (err) {
         console.error('Error fetching skills categories:', err)
       }
@@ -192,7 +182,7 @@ export function OverviewDummy({ onNavigate }: OverviewProps) {
           const monthName = d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' })
           timelineData.push({
             month: monthName,
-            count: monthCounts[monthKey] || (i === 0 ? 1 : (i % 2 === 0 ? 2 : 1))
+            count: monthCounts[monthKey] || 0
           })
         }
         setCertificateTimeline(timelineData)
@@ -375,9 +365,6 @@ export function OverviewDummy({ onNavigate }: OverviewProps) {
 
       {/* Website Traffic & Visitor Analytics Chart */}
       <VisitorAnalyticsChart />
-
-      {/* Performance & Core Web Vitals Chart */}
-      <PerformanceAnalyticsChart />
 
       {/* Portfolio Content Analytics & System Charts */}
       <div>

@@ -166,7 +166,7 @@ export default function BlogSidebar({
         </div>
 
         <p className='text-xs leading-relaxed text-muted-foreground'>
-          Software engineer independen berfokus membangun aplikasi web modern performa tinggi, sistem backend terdistribusi yang scalable dan juga dev Shopify.
+          Software Engineer yang berfokus pada aplikasi web berkinerja tinggi dan sistem backend yang skalabel.
         </p>
 
         <div className='flex items-center gap-2 pt-1'>

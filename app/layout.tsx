@@ -10,6 +10,7 @@ import Providers from '@/components/providers'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
 import AIChatAssistant from '@/components/ai-chat-assistant'
+import PageViewTracker from '@/components/page-view-tracker'
 
 const inter = Inter({ 
   subsets: ['latin'], 
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: 'Nanda Safiq Alfiansyah Portfolio',
   description:
-    'Nanda Safiq adalah software engineer independen berfokus membangun aplikasi web modern performa tinggi, sistem backend terdistribusi yang scalable dan juga bisa dev Shopify.',
+    'Nanda Safiq adalah Software Engineer yang berfokus pada pengembangan aplikasi web berkinerja tinggi dan sistem backend yang skalabel.',
   icons: {
     icon: [
       { url: '/icon', sizes: '32x32', type: 'image/png' },
@@ -59,6 +60,7 @@ export default function RootLayout({
           <main className='grow'>{children}</main>
           <Footer />
           <AIChatAssistant />
+          <PageViewTracker />
           <Analytics />
         </Providers>
       </body>

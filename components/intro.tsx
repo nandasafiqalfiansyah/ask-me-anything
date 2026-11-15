@@ -1,8 +1,8 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 const authorImage = '/images/authors/ndav.png'
 import MacLogo from './mac-logo'
 import AvengersAvatar from './avengers-avatar'
@@ -16,22 +16,74 @@ const skillBadges = [
   'PostgreSQL & Cloud'
 ]
 
+const HERO_SLIDES = {
+  id: [
+    {
+      lead: 'Nanda Safiq,', accent: 'engineer.', headline: 'Membangun hal yang berarti.',
+      description: 'Software Engineer yang mengembangkan aplikasi web berkinerja tinggi dan sistem backend yang skalabel.'
+    },
+    {
+      lead: 'Dari ide,', accent: 'jadi produk,', headline: 'siap untuk tumbuh.',
+      description: 'Mengubah kebutuhan kompleks menjadi produk digital yang andal, mudah digunakan, dan siap berkembang.'
+    },
+    {
+      lead: 'Fokus:', accent: 'web & backend,', headline: 'AI yang berdampak.',
+      description: 'Menghubungkan rekayasa web, sistem backend, dan machine learning untuk menyelesaikan masalah nyata.'
+    }
+  ],
+  en: [
+    {
+      lead: 'Nanda Safiq,', accent: 'engineer.', headline: 'Building what matters.',
+      description: 'A Software Engineer building high-performance web applications and scalable backend systems.'
+    },
+    {
+      lead: 'From ideas,', accent: 'to products,', headline: 'ready to scale.',
+      description: 'I turn complex requirements into reliable, intuitive digital products that are ready to scale.'
+    },
+    {
+      lead: 'Focused on', accent: 'web & backend,', headline: 'applied AI.',
+      description: 'Connecting web engineering, backend systems, and machine learning to solve practical problems.'
+    }
+  ],
+  ja: [
+    {
+      lead: 'Nanda Safiq、', accent: 'エンジニア。', headline: '価値あるものをつくる。',
+      description: '高性能なWebアプリケーションと、スケーラブルなバックエンドシステムを開発しています。'
+    },
+    {
+      lead: 'アイデアを', accent: 'プロダクトへ。', headline: '成長できる形に。',
+      description: '複雑な要件を、信頼性が高く使いやすいデジタルプロダクトへ形にします。'
+    },
+    {
+      lead: '得意分野は', accent: 'Web・Backend、', headline: '実践的なAI。',
+      description: 'Web開発、バックエンド、機械学習をつなぎ、実際の課題解決を目指します。'
+    }
+  ]
+} as const
+
 export default function Intro() {
   const { t, language } = useLanguage()
+  const slides = HERO_SLIDES[language] || HERO_SLIDES.en
+  const [activeSlide, setActiveSlide] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const reduceMotion = useReducedMotion()
+  const slide = slides[activeSlide]
 
-  const getGreeting = () => {
-    if (language === 'ja') return 'こんにちは、ナンダ・サフィックです。'
-    if (language === 'id') return 'Halo, Saya Nanda Safiq.'
-    return "Hey, I'm Nanda Safiq."
-  }
+  useEffect(() => {
+    if (paused || reduceMotion) return
+    const timer = window.setInterval(() => {
+      setActiveSlide(current => (current + 1) % slides.length)
+    }, 6500)
+    return () => window.clearInterval(timer)
+  }, [paused, reduceMotion, slides.length])
 
   return (
-    <section className='flex flex-col-reverse items-start gap-x-12 gap-y-8 pb-16 md:flex-row md:items-center md:pb-24'>
+    <section className='relative left-1/2 mb-3 flex w-[calc(100vw-2rem)] max-w-6xl -translate-x-1/2 flex-col-reverse items-start gap-x-10 gap-y-8 px-1 pb-16 sm:px-5 md:flex-row md:items-center md:pb-24'>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: 'easeOut' }}
-        className='flex-1'
+        className='min-w-0 flex-1'
       >
         <div className='mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary'>
           <span className='relative flex h-2 w-2'>
@@ -41,13 +93,66 @@ export default function Intro() {
           <span>{t('role_badge')}</span>
         </div>
 
-        <h1 className='font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl'>
-          {getGreeting()}
-        </h1>
+        <div
+          role='region'
+          aria-roledescription='carousel'
+          aria-label='Software engineering introduction'
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocusCapture={() => setPaused(true)}
+          onBlurCapture={event => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false)
+          }}
+        >
+          <h1 className='min-h-[5.5rem] font-sans leading-[0.97] tracking-[-0.055em] sm:min-h-[7.2rem] lg:min-h-[8.8rem]'>
+            <AnimatePresence mode='wait' initial={false}>
+              <motion.span
+                key={`headline-${activeSlide}-${language}`}
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                transition={{ duration: reduceMotion ? 0 : 0.32, ease: 'easeOut' }}
+                className='block'
+              >
+                <span className='block text-[clamp(2.45rem,6.2vw,4.6rem)] font-light text-muted-foreground'>
+                  {slide.lead} <span className='text-[#ff765e]'>{slide.accent}</span>
+                </span>
+                <span className='mt-1 block text-[clamp(2.65rem,6.2vw,4.6rem)] font-bold text-foreground'>
+                  {slide.headline}
+                </span>
+              </motion.span>
+            </AnimatePresence>
+          </h1>
 
-        <p className='mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base'>
-          {t('hero_description')}
-        </p>
+          <div className='mt-5 min-h-[4.5rem] max-w-3xl sm:mt-7'>
+            <AnimatePresence mode='wait' initial={false}>
+              <motion.p
+                key={`description-${activeSlide}-${language}`}
+                initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                className='text-base leading-relaxed text-muted-foreground sm:text-lg lg:text-xl'
+                aria-live='off'
+              >
+                {slide.description}
+              </motion.p>
+            </AnimatePresence>
+          </div>
+
+          <div className='mt-4 flex items-center gap-2' aria-label='Choose introduction slide'>
+            {slides.map((_, index) => (
+              <button
+                key={index}
+                type='button'
+                onClick={() => setActiveSlide(index)}
+                aria-label={`Slide ${index + 1}`}
+                aria-current={activeSlide === index ? 'true' : undefined}
+                className={`h-2 rounded-full transition-all duration-300 ${activeSlide === index ? 'w-10 bg-[#ff765e]' : 'w-2.5 bg-muted-foreground/35 hover:bg-muted-foreground/60'}`}
+              />
+            ))}
+          </div>
+        </div>
 
         {/* Skill tags */}
         <div className='mt-5 flex flex-wrap items-center gap-2'>

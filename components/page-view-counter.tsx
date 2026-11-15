@@ -23,6 +23,13 @@ export default function PageViewCounter({
 
     hasTrackedRef.current = true
 
+    const visitorKey = 'portfolio_analytics_visitor'
+    let visitorId = localStorage.getItem(visitorKey)
+    if (!visitorId) {
+      visitorId = crypto.randomUUID()
+      localStorage.setItem(visitorKey, visitorId)
+    }
+
     const trackView = async () => {
       try {
         const response = await fetch('/api/v1/views', {
@@ -30,7 +37,7 @@ export default function PageViewCounter({
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ key: pageKey }),
+          body: JSON.stringify({ key: pageKey, visitorId }),
           cache: 'no-store'
         })
 

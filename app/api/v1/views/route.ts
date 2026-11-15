@@ -29,7 +29,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const payload = (await request.json()) as { key?: string }
+    const payload = (await request.json()) as { key?: string; visitorId?: string }
     const key = payload.key
 
     if (!key || !isValidKey(key)) {
@@ -37,6 +37,17 @@ export async function POST(request: Request) {
     }
 
     const views = await incrementPageViewCount(key)
+
+    if (payload.visitorId && /^[0-9a-f-]{36}$/i.test(payload.visitorId)) {
+      const { supabaseAdmin, isSupabaseAdminConfigured } = await import('@/lib/supabaseAdmin')
+      if (isSupabaseAdminConfigured()) {
+        const { error } = await supabaseAdmin.from('page_view_events').insert({
+          page_key: key,
+          visitor_id: payload.visitorId
+        })
+        if (error) console.error('Error recording page view event:', error)
+      }
+    }
 
     return NextResponse.json(
       { key, views },

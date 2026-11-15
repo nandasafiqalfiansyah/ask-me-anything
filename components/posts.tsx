@@ -30,11 +30,12 @@ export default function Posts({ posts, onBookmarkChange }: PostsProps) {
   const { language } = useLanguage()
   const [mounted, setMounted] = useState(false)
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null)
-  const [claps, setClaps] = useState<Record<string, number>>({})
+  const [likes, setLikes] = useState<Record<string, number>>({})
+  const [likedPosts, setLikedPosts] = useState<string[]>([])
   const [bookmarked, setBookmarked] = useState<string[]>([])
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
 
-  // Load bookmarks and claps from localStorage once on mount
+  // Load bookmarks and the current browser's liked articles once on mount.
   useEffect(() => {
     setMounted(true)
     try {
@@ -44,13 +45,27 @@ export default function Posts({ posts, onBookmarkChange }: PostsProps) {
         setBookmarked(parsed)
         onBookmarkChange?.(parsed)
       }
-      const savedClaps = localStorage.getItem('portfolio_claps_posts')
-      if (savedClaps) {
-        setClaps(JSON.parse(savedClaps))
-      }
+      const savedLikes = localStorage.getItem('portfolio_liked_posts')
+      if (savedLikes) setLikedPosts(JSON.parse(savedLikes))
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (!posts.length) return
+    let cancelled = false
+    Promise.all(posts.map(async post => {
+      try {
+        const response = await fetch(`/api/v1/posts/likes?slug=${encodeURIComponent(post.slug)}`, { cache: 'no-store' })
+        if (!response.ok) return [post.slug, 0] as const
+        const result = await response.json() as { likes?: number }
+        return [post.slug, Number(result.likes || 0)] as const
+      } catch {
+        return [post.slug, 0] as const
+      }
+    })).then(entries => { if (!cancelled) setLikes(Object.fromEntries(entries)) })
+    return () => { cancelled = true }
+  }, [posts])
 
   const toggleBookmark = (e: React.MouseEvent, slug: string) => {
     e.preventDefault()
@@ -65,15 +80,31 @@ export default function Posts({ posts, onBookmarkChange }: PostsProps) {
     onBookmarkChange?.(next)
   }
 
-  const handleClap = (e: React.MouseEvent, slug: string) => {
+  const handleLike = async (e: React.MouseEvent, slug: string) => {
     e.preventDefault()
     e.stopPropagation()
-    const current = claps[slug] || 0
-    const nextClaps = { ...claps, [slug]: current + 1 }
-    setClaps(nextClaps)
+    if (likedPosts.includes(slug)) return
+    const nextLiked = [...likedPosts, slug]
+    setLikedPosts(nextLiked)
     try {
-      localStorage.setItem('portfolio_claps_posts', JSON.stringify(nextClaps))
-    } catch {}
+      localStorage.setItem('portfolio_liked_posts', JSON.stringify(nextLiked))
+      const response = await fetch('/api/v1/posts/likes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, voterId: getVoterId() })
+      })
+      if (!response.ok) throw new Error('Like failed')
+      const result = await response.json() as { likes?: number }
+      setLikes(current => ({ ...current, [slug]: Number(result.likes ?? current[slug] ?? 0) }))
+    } catch {
+      setLikedPosts(current => current.filter(item => item !== slug))
+      try { localStorage.setItem('portfolio_liked_posts', JSON.stringify(likedPosts.filter(item => item !== slug))) } catch {}
+    }
+  }
+
+  const getVoterId = () => {
+    let id = localStorage.getItem('portfolio_voter_id')
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem('portfolio_voter_id', id) }
+    return id
   }
 
   const handleShare = (e: React.MouseEvent, slug: string) => {
@@ -138,9 +169,7 @@ export default function Posts({ posts, onBookmarkChange }: PostsProps) {
         {posts.map((post, idx) => {
           const isBookmarked = mounted && bookmarked.includes(post.slug)
           const topic = getTopic(post)
-          const userClaps = mounted ? (claps[post.slug] || 0) : 0
-          const baseClaps = (post.viewCount ? Math.floor(post.viewCount * 0.4) : 18) + userClaps
-          const formattedClaps = baseClaps >= 1000 ? `${(baseClaps / 1000).toFixed(1)}K` : baseClaps
+          const isLiked = mounted && likedPosts.includes(post.slug)
 
           return (
             <article
@@ -190,14 +219,16 @@ export default function Posts({ posts, onBookmarkChange }: PostsProps) {
 
                       {/* Claps / Likes */}
                       <button
-                        onClick={(e) => handleClap(e, post.slug)}
-                        title='Beri tepuk tangan (clap)'
-                        className={`flex items-center gap-1.5 transition-colors hover:text-foreground ${
-                          userClaps > 0 ? 'text-rose-500 font-semibold' : ''
+                        onClick={(e) => void handleLike(e, post.slug)}
+                        disabled={isLiked}
+                        title={isLiked ? 'Anda menyukai artikel ini' : 'Sukai artikel'}
+                        aria-label={isLiked ? 'Artikel disukai' : 'Sukai artikel'}
+                        className={`flex items-center gap-1.5 transition-colors hover:text-foreground disabled:cursor-default ${
+                          isLiked ? 'text-rose-500 font-semibold' : ''
                         }`}
                       >
-                        <Heart className={`h-3.5 w-3.5 ${userClaps > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
-                        <span className='font-mono text-[0.72rem]'>{formattedClaps}</span>
+                        <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
+                        <span className='font-mono text-[0.72rem]'>{(likes[post.slug] || 0).toLocaleString('id-ID')}</span>
                       </button>
 
                       {/* Views / Comments */}

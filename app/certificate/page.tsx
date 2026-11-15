@@ -35,90 +35,9 @@ export type Certificate = {
   sort_order: number
 }
 
-const FALLBACK_CERTIFICATES: Certificate[] = [
-  {
-    id: 1,
-    title: 'Bangkit Academy - Machine Learning Distinction Graduate',
-    company: 'Google, GoTo, Traveloka',
-    issued_date: '2024-01-15',
-    certificate_url: 'https://bangkit.academy',
-    image_url: '/certificates/bangkit-ml.svg',
-    pdf_url: '/certificates/bangkit-ml.pdf',
-    credential_id: 'BANGKIT-2023-ML-0894',
-    description:
-      'Lulus dengan predikat Distinction pada alur pembelajaran Machine Learning yang dipimpin oleh Google, GoTo, dan Traveloka melalui program Kemendikbudristek Kampus Merdeka.',
-    sort_order: 1
-  },
-  {
-    id: 2,
-    title: 'Google Cloud Certified - Associate Cloud Engineer Preparation',
-    company: 'Google Cloud Platform',
-    issued_date: '2023-11-20',
-    certificate_url: 'https://cloud.google.com/certification',
-    image_url: '/certificates/gcp-ace.svg',
-    pdf_url: '/certificates/gcp-ace.pdf',
-    credential_id: 'GCP-ACE-2023-NDAV88',
-    description:
-      'Spesialisasi komprehensif arsitektur cloud mencakup Google Cloud IAM, Google Compute Engine, Google Kubernetes Engine (GKE), VPC Networking, dan Cloud Storage.',
-    sort_order: 2
-  },
-  {
-    id: 3,
-    title: 'TensorFlow Developer Professional Specialization',
-    company: 'DeepLearning.AI',
-    issued_date: '2023-09-10',
-    certificate_url: 'https://www.deeplearning.ai',
-    image_url: '/certificates/deeplearning-tf.svg',
-    pdf_url: '/certificates/deeplearning-tf.pdf',
-    credential_id: 'DL-TF-2023-882190',
-    description:
-      'Penguasaan neural networks tingkat lanjut, Computer Vision dengan CNNs, Natural Language Processing dengan RNNs/Transformers, dan Time Series Forecasting menggunakan TensorFlow.',
-    sort_order: 3
-  },
-  {
-    id: 4,
-    title: 'Menjadi Back-End Developer Expert',
-    company: 'Dicoding Indonesia',
-    issued_date: '2023-06-18',
-    certificate_url: 'https://www.dicoding.com/certificates/1OP8WLV31XQK',
-    image_url: '/certificates/dicoding-backend.svg',
-    pdf_url: '/certificates/dicoding-backend.pdf',
-    credential_id: '1OP8WLV31XQK',
-    description:
-      'Arsitektur microservices berskala tinggi, pipeline otomatisasi CI/CD, unit & integration testing, caching menggunakan Redis, message brokering dengan RabbitMQ, dan pengamanan API.',
-    sort_order: 4
-  },
-  {
-    id: 5,
-    title: 'Menjadi Front-End Web Developer Expert',
-    company: 'Dicoding Indonesia',
-    issued_date: '2023-04-05',
-    certificate_url: 'https://www.dicoding.com/certificates/72PVDW1E8ZY5',
-    image_url: '/certificates/dicoding-frontend.svg',
-    pdf_url: '/certificates/dicoding-frontend.pdf',
-    credential_id: '72PVDW1E8ZY5',
-    description:
-      'Progressive Web Apps (PWA) offline-first, Web Accessibility (WCAG a11y), clean code architecture, optimalisasi Core Web Vitals, dan End-to-End automation testing.',
-    sort_order: 5
-  },
-  {
-    id: 6,
-    title: 'Architecting on AWS (Membangun Arsitektur Cloud)',
-    company: 'Amazon Web Services (AWS)',
-    issued_date: '2023-02-12',
-    certificate_url: 'https://aws.amazon.com/certification/',
-    image_url: '/certificates/aws-cloud.svg',
-    pdf_url: '/certificates/aws-cloud.pdf',
-    credential_id: 'AWS-ARCH-2023-551042',
-    description:
-      'Perancangan infrastruktur cloud yang memiliki ketersediaan tinggi (high availability), efisiensi biaya, ketahanan sistem (fault-tolerant), dan skalabilitas dinamis di AWS.',
-    sort_order: 6
-  }
-]
-
 export default function CertificateCatalog() {
   const { t, language } = useLanguage()
-  const [certificates, setCertificates] = useState<Certificate[]>(FALLBACK_CERTIFICATES)
+  const [certificates, setCertificates] = useState<Certificate[]>([])
   const [loading, setLoading] = useState<boolean>(true)
   const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -153,24 +72,8 @@ export default function CertificateCatalog() {
           .select('*')
           .order('sort_order', { ascending: true })
 
-        if (!error && data && data.length > 0) {
-          // Merge with fallback assets if image/pdf are null
-          const enriched = data.map((item: Certificate) => {
-            const fallback = FALLBACK_CERTIFICATES.find(
-              f =>
-                f.id === item.id ||
-                f.title.toLowerCase() === item.title.toLowerCase() ||
-                f.company.toLowerCase() === item.company.toLowerCase()
-            )
-            return {
-              ...item,
-              image_url: item.image_url || fallback?.image_url || null,
-              pdf_url: item.pdf_url || fallback?.pdf_url || null,
-              credential_id: item.credential_id || fallback?.credential_id || null
-            }
-          })
-          setCertificates(enriched)
-        }
+        if (error) throw error
+        setCertificates((data || []) as Certificate[])
       } catch (error) {
         console.error('Error fetching certificates:', error)
       } finally {
@@ -180,52 +83,17 @@ export default function CertificateCatalog() {
     loadCertificates()
   }, [])
 
-  // Resolve assets dynamically to guarantee an image and PDF are always present
   const resolveAssets = (cert: Certificate) => {
-    let imageUrl = cert.image_url
-    let pdfUrl = cert.pdf_url
-    let credentialId = cert.credential_id
-
-    const titleLower = cert.title.toLowerCase()
-    const compLower = cert.company.toLowerCase()
-
-    if (!imageUrl || !pdfUrl) {
-      if (titleLower.includes('bangkit') || compLower.includes('bangkit')) {
-        imageUrl = imageUrl || '/certificates/bangkit-ml.svg'
-        pdfUrl = pdfUrl || '/certificates/bangkit-ml.pdf'
-        credentialId = credentialId || 'BANGKIT-2023-ML-0894'
-      } else if (titleLower.includes('cloud') || compLower.includes('google')) {
-        imageUrl = imageUrl || '/certificates/gcp-ace.svg'
-        pdfUrl = pdfUrl || '/certificates/gcp-ace.pdf'
-        credentialId = credentialId || 'GCP-ACE-2023-NDAV88'
-      } else if (titleLower.includes('tensorflow') || compLower.includes('deeplearning')) {
-        imageUrl = imageUrl || '/certificates/deeplearning-tf.svg'
-        pdfUrl = pdfUrl || '/certificates/deeplearning-tf.pdf'
-        credentialId = credentialId || 'DL-TF-2023-882190'
-      } else if (titleLower.includes('back-end') || titleLower.includes('backend')) {
-        imageUrl = imageUrl || '/certificates/dicoding-backend.svg'
-        pdfUrl = pdfUrl || '/certificates/dicoding-backend.pdf'
-        credentialId = credentialId || '1OP8WLV31XQK'
-      } else if (titleLower.includes('front-end') || titleLower.includes('frontend')) {
-        imageUrl = imageUrl || '/certificates/dicoding-frontend.svg'
-        pdfUrl = pdfUrl || '/certificates/dicoding-frontend.pdf'
-        credentialId = credentialId || '72PVDW1E8ZY5'
-      } else if (titleLower.includes('aws') || compLower.includes('amazon')) {
-        imageUrl = imageUrl || '/certificates/aws-cloud.svg'
-        pdfUrl = pdfUrl || '/certificates/aws-cloud.pdf'
-        credentialId = credentialId || 'AWS-ARCH-2023-551042'
-      } else {
-        imageUrl = imageUrl || '/certificates/bangkit-ml.svg'
-        pdfUrl = pdfUrl || '/certificates/bangkit-ml.pdf'
-        credentialId = credentialId || `CRED-${cert.id}`
-      }
+    let credentialId = cert.credential_id || null
+    if (!credentialId && cert.certificate_url) {
+      try {
+        const url = new URL(cert.certificate_url)
+        if (url.hostname === 'www.dicoding.com' || url.hostname === 'dicoding.com') {
+          credentialId = url.pathname.match(/^\/certificates\/([a-z0-9]+)/i)?.[1] || null
+        }
+      } catch {}
     }
-
-    return {
-      imageUrl,
-      pdfUrl,
-      credentialId
-    }
+    return { imageUrl: cert.image_url || null, pdfUrl: cert.pdf_url || null, credentialId }
   }
 
   const openPreview = (cert: Certificate, tab: 'visual' | 'pdf' = 'visual') => {
@@ -233,6 +101,10 @@ export default function CertificateCatalog() {
     setPreviewTab(tab)
     setZoomLevel(1)
     setShowModal(true)
+  }
+
+  const openCertificate = (cert: Certificate) => {
+    openPreview(cert, cert.image_url ? 'visual' : cert.pdf_url ? 'pdf' : 'visual')
   }
 
   const closeModal = () => {
@@ -325,15 +197,19 @@ export default function CertificateCatalog() {
   const CertificateCard = ({ cert }: { cert: Certificate }) => {
     const visual = getCertificateVisual(cert)
     const { imageUrl, pdfUrl, credentialId } = resolveAssets(cert)
+    const [imageFailed, setImageFailed] = useState(false)
+    const openCardCertificate = () => {
+      openPreview(cert, imageUrl && !imageFailed ? 'visual' : pdfUrl ? 'pdf' : 'visual')
+    }
 
     return (
       <div className='group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/70 bg-card/80 shadow-2xs backdrop-blur-xs transition-all duration-300 hover:border-foreground/30 hover:bg-card hover:shadow-md'>
         {/* Certificate Image Preview Header */}
         <div
           className='relative h-48 w-full overflow-hidden border-b border-border/60 bg-muted/40 cursor-pointer sm:h-52'
-          onClick={() => openPreview(cert, 'visual')}
+          onClick={openCardCertificate}
         >
-          {imageUrl ? (
+          {imageUrl && !imageFailed ? (
             <div className='relative h-full w-full'>
               {/* Actual Certificate Document Image Preview */}
               <Image
@@ -341,15 +217,25 @@ export default function CertificateCatalog() {
                 alt={`${cert.title} certificate document preview`}
                 fill
                 unoptimized
+                onError={() => setImageFailed(true)}
                 className='object-cover object-top transition-transform duration-500 group-hover:scale-105'
               />
               <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-80 transition-opacity group-hover:opacity-60' />
             </div>
+          ) : pdfUrl ? (
+            <iframe
+              title={`${cert.title} certificate PDF preview`}
+              src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=0`}
+              className='pointer-events-none h-full w-full border-0 bg-white'
+              tabIndex={-1}
+            />
           ) : (
             <div className='flex h-full w-full items-center justify-center p-6 bg-muted'>
               <ShieldCheck className='h-12 w-12 text-primary/70' />
             </div>
           )}
+
+          <div className='pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent' />
 
           {/* Top Floating Badges */}
           <div className='absolute left-3 right-3 top-3 flex items-center justify-between pointer-events-none'>
@@ -358,9 +244,11 @@ export default function CertificateCatalog() {
               <span>{visual.badgeText}</span>
             </span>
 
-            <span className='rounded-full bg-primary/90 px-2 py-0.5 text-[0.65rem] font-semibold text-primary-foreground shadow-xs backdrop-blur-md'>
-              {t('cert_verified')}
-            </span>
+            {cert.certificate_url && (
+              <span className='rounded-full bg-primary/90 px-2 py-0.5 text-[0.65rem] font-semibold text-primary-foreground shadow-xs backdrop-blur-md'>
+                {t('cert_verify_badge')}
+              </span>
+            )}
           </div>
 
           {/* Quick Hover/Touch Action Overlay */}
@@ -368,7 +256,7 @@ export default function CertificateCatalog() {
             <button
               onClick={e => {
                 e.stopPropagation()
-                openPreview(cert, 'visual')
+                openCardCertificate()
               }}
               className='inline-flex items-center gap-1.5 rounded-xl bg-foreground px-3 py-1.5 text-xs font-medium text-background shadow-lg transition-transform active:scale-95'
             >
@@ -392,9 +280,7 @@ export default function CertificateCatalog() {
 
           {/* Bottom Overlay Label */}
           <div className='absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[0.7rem] text-white/95 drop-shadow-sm pointer-events-none'>
-            <span className='truncate font-mono font-medium'>
-              ID: {credentialId || `NDAV-${cert.id}`}
-            </span>
+            {credentialId && <span className='truncate font-mono font-medium'>ID: {credentialId}</span>}
             <span className='font-sans text-[0.68rem] bg-black/40 px-1.5 py-0.5 rounded'>
               {formatCertDate(cert.issued_date)}
             </span>
@@ -411,7 +297,7 @@ export default function CertificateCatalog() {
             </div>
 
             <h3
-              onClick={() => openPreview(cert, 'visual')}
+              onClick={openCardCertificate}
               className='mt-2.5 font-serif text-base font-bold tracking-tight text-foreground transition-colors group-hover:text-primary cursor-pointer line-clamp-2'
             >
               {cert.title}
@@ -427,7 +313,7 @@ export default function CertificateCatalog() {
           {/* Card Footer Actions */}
           <div className='mt-4 flex items-center justify-between border-t border-border/50 pt-3 text-[0.75rem]'>
             <button
-              onClick={() => openPreview(cert, 'visual')}
+              onClick={() => openCertificate(cert)}
               className='inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-primary'
             >
               <Eye className='h-3.5 w-3.5' />
@@ -453,7 +339,7 @@ export default function CertificateCatalog() {
                   rel='noopener noreferrer'
                   className='inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/50 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-foreground'
                 >
-                  <span>Verify</span>
+                  <span>Verifikasi penerbit</span>
                   <ExternalLink className='h-3 w-3' />
                 </a>
               )}
@@ -696,7 +582,7 @@ export default function CertificateCatalog() {
                         </span>
                         <div>
                           <div className='text-xs font-semibold text-foreground'>
-                            Dokumen PDF Resmi (.pdf)
+                            Dokumen Sertifikat (.pdf)
                           </div>
                           <div className='text-[0.68rem] text-muted-foreground'>
                             {isMobile ? 'Kompatibel dengan iOS Safari & Android' : 'Tersedia pratinjau interaktif'}
@@ -831,9 +717,9 @@ export default function CertificateCatalog() {
                       <span className='font-medium text-foreground'>Penerima:</span>{' '}
                       Nanda Safiq Alfiansyah
                     </div>
-                    <div className='inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium'>
+                    <div className='inline-flex items-center gap-1 text-muted-foreground font-medium'>
                       <ShieldCheck className='h-3.5 w-3.5' />
-                      <span>Status: Kredensial Terverifikasi & Aktif</span>
+                      <span>{selectedCertificate.certificate_url ? t('cert_verify_link_available') : t('cert_verify_link_missing')}</span>
                     </div>
                   </div>
 

@@ -558,7 +558,7 @@ export default function RecentSkill() {
   const { t } = useLanguage()
   const [activeCategory, setActiveCategory] = useState<SkillCategory>('All')
   const [searchQuery, setSearchQuery] = useState('')
-  const [viewMode, setViewMode] = useState<'cards' | 'badges'>('cards')
+  const [viewMode, setViewMode] = useState<'cards' | 'badges'>('badges')
   const [skills, setSkills] = useState<SkillItem[]>(DEFAULT_SKILLS_LIST)
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null)
 

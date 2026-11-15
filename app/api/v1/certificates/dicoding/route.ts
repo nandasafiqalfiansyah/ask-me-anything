@@ -5,6 +5,7 @@ type DicodingImportResponse = {
   company: string
   issued_date: string | null
   certificate_url: string
+  credential_id: string
   pdf_url: string | null
   description: string | null
 }
@@ -181,20 +182,7 @@ function extractIssuedDate(html: string): string | null {
     /(?:Diberikan pada|Tanggal terbit|Issued on|Issued at)\s*[:\-]?\s*(\d{2}\/\d{2}\/\d{4})/i,
     /(?:Diberikan pada|Tanggal terbit|Issued on|Issued at)\s*[:\-]?\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})/i,
     /(?:Diberikan pada|Tanggal terbit|Issued on|Issued at)\s*[:\-]?\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i,
-    /Diberikan pada<\/small><br>\s*<b>([^<]+)<\/b>/i,
-    /datetime=["'](\d{4}-\d{2}-\d{2})/i
-  ]
-
-  return extractDateWithPatterns(html, patterns)
-}
-
-function extractExpiryDate(html: string): string | null {
-  const patterns = [
-    /(?:Berlaku sampai|Expiry date|Expired at|Valid until)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2})/i,
-    /(?:Berlaku sampai|Expiry date|Expired at|Valid until)\s*[:\-]?\s*(\d{2}\/\d{2}\/\d{4})/i,
-    /(?:Berlaku sampai|Expiry date|Expired at|Valid until)\s*[:\-]?\s*([A-Za-z]+\s+\d{1,2},\s*\d{4})/i,
-    /(?:Berlaku sampai|Expiry date|Expired at|Valid until)\s*[:\-]?\s*(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i,
-    /Berlaku sampai<\/small><br>\s*<b>([^<]+)<\/b>/i
+    /Diberikan pada<\/small><br>\s*<b>([^<]+)<\/b>/i
   ]
 
   return extractDateWithPatterns(html, patterns)
@@ -260,13 +248,12 @@ export async function POST(request: Request) {
     const description =
       extractMetaContent(html, 'og:description') ||
       extractMetaContent(html, 'description')
-    const expiryDate = extractExpiryDate(html)
-
     const result: DicodingImportResponse = {
       title: normalizeTitle(rawTitle, description),
       company: 'Dicoding',
-      issued_date: expiryDate || extractIssuedDate(html),
+      issued_date: extractIssuedDate(html),
       certificate_url: parsedUrl.toString(),
+      credential_id: parsedUrl.pathname.match(/\/certificates\/([a-z0-9]+)/i)?.[1] || '',
       pdf_url: extractPdfUrl(html),
       description: description || null
     }

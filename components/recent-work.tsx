@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { useLanguage } from '@/lib/language-context'
 
-type Experience = {
+export type Experience = {
   id: number
   title: string
   summary: string
@@ -21,7 +21,7 @@ type Experience = {
   sort_order: number
 }
 
-const FALLBACK_EXPERIENCES: Experience[] = [
+export const FALLBACK_EXPERIENCES: Experience[] = [
   {
     id: 1,
     title: 'Machine Learning Cohort - Google Bangkit Academy',
@@ -48,16 +48,6 @@ const FALLBACK_EXPERIENCES: Experience[] = [
 - Applied clean code principles, automated unit testing, and continuous integration.`,
     sort_order: 2
   },
-  {
-    id: 3,
-    title: 'Informatics Engineering - Univ. Muhammadiyah Ponorogo',
-    summary: 'Bachelor of Computer Science / Informatics Engineering',
-    published_at: '2021-09-01',
-    logo_url: '/images/umpo.png',
-    link: 'https://umpo.ac.id',
-    description: `Comprehensive study in Software Engineering, Algorithms & Data Structures, Database Systems, Artificial Intelligence, and Computer Networks.`,
-    sort_order: 3
-  }
 ]
 
 const getExperienceLogo = (exp: Experience) => {
