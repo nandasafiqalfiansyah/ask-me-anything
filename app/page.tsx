@@ -18,7 +18,7 @@ export default async function Home() {
 
   return (
     <section className='relative pb-24 pt-32 sm:pt-36'>
-      <div className='container relative z-10 max-w-3xl px-4 sm:px-6'>
+      <div className='relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6'>
         <Intro />
         <ExperienceLogos />
         <CareerTree />

@@ -105,7 +105,7 @@ export default function Footer() {
 
   return (
     <footer className='border-t border-border/70 bg-card/20 py-8 text-foreground transition-colors'>
-      <div className='container flex max-w-3xl flex-col items-center justify-between gap-5 px-4 sm:flex-row sm:px-6'>
+      <div className='mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-5 px-4 sm:flex-row sm:px-6'>
         {/* Left: Copyright & Legal Links */}
         <div className='flex flex-col items-center gap-1.5 text-center sm:items-start sm:text-left'>
           <p className='text-xs text-muted-foreground'>
@@ -180,5 +180,4 @@ export default function Footer() {
     </footer>
   )
 }
-
 

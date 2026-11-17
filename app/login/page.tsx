@@ -39,7 +39,7 @@ export default function LoginPage() {
 
   return (
     <section className='pb-24 pt-40'>
-      <div className='container flex max-w-3xl flex-col items-center'>
+      <div className='mx-auto flex w-full max-w-6xl flex-col items-center px-4 sm:px-6'>
         <Button
           onClick={handleLogin}
           className='flex items-center gap-2 disabled:opacity-50'

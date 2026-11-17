@@ -70,7 +70,7 @@ export default async function Post({ params }: { params: { slug: string } }) {
   return (
     <article className='pb-24 pt-32'>
       {/* Back link */}
-      <div className='container mb-8 max-w-3xl'>
+      <div className='mx-auto mb-8 w-full max-w-6xl px-4 sm:px-6'>
         <Link
           href='/posts'
           className='inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
@@ -81,7 +81,7 @@ export default async function Post({ params }: { params: { slug: string } }) {
       </div>
 
       {/* Title block — Medium-style centered header */}
-      <header className='container mx-auto max-w-3xl px-4 text-center'>
+      <header className='mx-auto w-full max-w-6xl px-4 text-center sm:px-6'>
         <h1 className='font-serif text-4xl font-bold leading-tight tracking-tight sm:text-5xl'>
           {title}
         </h1>
@@ -113,7 +113,7 @@ export default async function Post({ params }: { params: { slug: string } }) {
       )}
 
       {/* Article body */}
-      <main className='container mx-auto mt-12 max-w-3xl sm:mt-16'>
+      <main className='mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6'>
         <div className='prose prose-lg max-w-none dark:prose-invert'>
           <MDXContent source={content} />
         </div>
@@ -122,7 +122,7 @@ export default async function Post({ params }: { params: { slug: string } }) {
         <PostComments slug={slug} />
       </main>
 
-      <footer className='container mx-auto mt-20 max-w-3xl'>
+      <footer className='mx-auto mt-20 w-full max-w-6xl px-4 sm:px-6'>
         <NewsletterForm />
       </footer>
     </article>

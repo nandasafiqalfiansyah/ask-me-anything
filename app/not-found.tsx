@@ -9,7 +9,7 @@ export default function NotFound() {
 
   return (
     <section className='pb-24 pt-40'>
-      <div className='min-h-full px-4 sm:px-6 sm:py-24 md:grid md:place-items-center lg:px-8'>
+      <div className='mx-auto min-h-full w-full max-w-6xl px-4 sm:px-6 sm:py-24 md:grid md:place-items-center'>
         <div className='mx-auto max-w-max'>
           <main className='sm:flex'>
             <p className='text-4xl font-bold tracking-tight text-muted-foreground sm:text-5xl'>

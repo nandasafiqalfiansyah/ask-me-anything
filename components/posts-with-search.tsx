@@ -148,132 +148,142 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
   ]
 
   return (
-    <div className='w-full'>
-      {/* 1. Medium Top Tabs Navigation Bar (matching image.png) */}
-      <div className='mb-6 border-b border-border/60'>
-        <div className='flex items-center gap-6 overflow-x-auto scrollbar-none'>
-          {tabs.map(tab => {
-            const isActive = activeTab === tab.key && !selectedTopic
-            return (
+    <div className='grid w-full grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)] lg:gap-12'>
+      <div className='min-w-0'>
+        <div className='mb-6 border-b border-border/60'>
+          <div className='scrollbar-none flex items-center gap-6 overflow-x-auto'>
+            {tabs.map(tab => {
+              const isActive = activeTab === tab.key && !selectedTopic
+              return (
+                <button
+                  key={tab.key}
+                  onClick={() => {
+                    setActiveTab(tab.key)
+                    setSelectedTopic(null)
+                  }}
+                  className={`relative whitespace-nowrap pb-3 text-xs font-medium transition-colors sm:text-sm ${
+                    isActive
+                      ? 'font-semibold text-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {isActive && (
+                    <span className='absolute bottom-0 left-0 right-0 h-0.5 bg-foreground' />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className='mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+          <div className='relative max-w-md flex-1'>
+            <Search className='absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground' />
+            <Input
+              type='text'
+              placeholder={
+                t('posts_search_placeholder') ||
+                'Cari topik, judul, atau kata kunci...'
+              }
+              className='h-9 rounded-xl border-border/80 bg-card/60 pl-9 pr-8 text-xs'
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+            {query && (
               <button
-                key={tab.key}
-                onClick={() => {
-                  setActiveTab(tab.key)
-                  setSelectedTopic(null)
-                }}
-                className={`relative pb-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                  isActive
-                    ? 'text-foreground font-semibold'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
+                onClick={() => setQuery('')}
+                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
               >
-                <span>{tab.label}</span>
-                {isActive && (
-                  <span className='absolute bottom-0 left-0 right-0 h-0.5 bg-foreground' />
-                )}
+                <X className='h-3.5 w-3.5' />
               </button>
-            )
-          })}
-        </div>
-      </div>
+            )}
+          </div>
 
-      {/* 2. Search & Filter Bar */}
-      <div className='mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-        <div className='relative flex-1 max-w-md'>
-          <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground' />
-          <Input
-            type='text'
-            placeholder={t('posts_search_placeholder') || 'Cari topik, judul, atau kata kunci...'}
-            className='h-9 pl-9 pr-8 text-xs rounded-xl bg-card/60 border-border/80'
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-          />
-          {query && (
-            <button
-              onClick={() => setQuery('')}
-              className='absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
-            >
-              <X className='h-3.5 w-3.5' />
-            </button>
-          )}
-        </div>
-
-        <div className='flex items-center gap-2 flex-wrap'>
-          {authors.length > 1 && (
-            <select
-              value={authorFilter}
-              onChange={e => setAuthorFilter(e.target.value)}
-              className='h-8 rounded-xl border border-border/80 bg-card/60 px-2.5 text-xs text-foreground shadow-xs focus:outline-none'
-            >
-              <option value='all'>{t('posts_all_authors') || 'Semua Penulis'}</option>
-              {authors.map(author => (
-                <option key={author} value={author}>
-                  {author}
+          <div className='flex flex-wrap items-center gap-2'>
+            {authors.length > 1 && (
+              <select
+                value={authorFilter}
+                onChange={e => setAuthorFilter(e.target.value)}
+                className='shadow-xs h-8 rounded-xl border border-border/80 bg-card/60 px-2.5 text-xs text-foreground focus:outline-none'
+              >
+                <option value='all'>
+                  {t('posts_all_authors') || 'Semua Penulis'}
                 </option>
-              ))}
-            </select>
-          )}
+                {authors.map(author => (
+                  <option key={author} value={author}>
+                    {author}
+                  </option>
+                ))}
+              </select>
+            )}
 
-          <select
-            value={sortKey}
-            onChange={e => setSortKey(e.target.value as SortKey)}
-            className='h-8 rounded-xl border border-border/80 bg-card/60 px-2.5 text-xs text-foreground shadow-xs focus:outline-none'
-          >
-            <option value='date-desc'>{t('posts_sort_newest') || 'Terbaru'}</option>
-            <option value='date-asc'>{t('posts_sort_oldest') || 'Terlama'}</option>
-            <option value='views-desc'>{t('posts_sort_most_views') || 'Paling Populer'}</option>
-            <option value='views-asc'>{t('posts_sort_least_views') || 'Paling Sedikit Dibaca'}</option>
-          </select>
-
-          {isFiltered && (
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={resetFilter}
-              className='h-8 gap-1 rounded-xl text-xs px-2.5'
+            <select
+              value={sortKey}
+              onChange={e => setSortKey(e.target.value as SortKey)}
+              className='shadow-xs h-8 rounded-xl border border-border/80 bg-card/60 px-2.5 text-xs text-foreground focus:outline-none'
             >
-              <span>Reset</span>
-              <X className='h-3 w-3' />
-            </Button>
-          )}
+              <option value='date-desc'>
+                {t('posts_sort_newest') || 'Terbaru'}
+              </option>
+              <option value='date-asc'>
+                {t('posts_sort_oldest') || 'Terlama'}
+              </option>
+              <option value='views-desc'>
+                {t('posts_sort_most_views') || 'Paling Populer'}
+              </option>
+              <option value='views-asc'>
+                {t('posts_sort_least_views') || 'Paling Sedikit Dibaca'}
+              </option>
+            </select>
+
+            {isFiltered && (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={resetFilter}
+                className='h-8 gap-1 rounded-xl px-2.5 text-xs'
+              >
+                <span>Reset</span>
+                <X className='h-3 w-3' />
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {selectedTopic && (
+          <div className='mb-6 flex items-center gap-2 text-xs'>
+            <span className='text-muted-foreground'>Filter topik:</span>
+            <span className='inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-medium text-background'>
+              <span>{selectedTopic}</span>
+              <button
+                onClick={() => setSelectedTopic(null)}
+                className='hover:opacity-75'
+              >
+                <X className='h-3 w-3' />
+              </button>
+            </span>
+          </div>
+        )}
+
+        <div className='w-full'>
+          <div className='mb-4 flex items-center justify-between text-xs text-muted-foreground'>
+            <span>Menampilkan {filtered.length} cerita / artikel</span>
+            {filtered.length > 0 && <span>Diperbarui berkala</span>}
+          </div>
+
+          <Posts posts={filtered} onBookmarkChange={setBookmarkedSlugs} />
         </div>
       </div>
 
-      {/* Active Filter Pill indicator if selectedTopic */}
-      {selectedTopic && (
-        <div className='mb-6 flex items-center gap-2 text-xs'>
-          <span className='text-muted-foreground'>Filter topik:</span>
-          <span className='inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-medium text-background'>
-            <span>{selectedTopic}</span>
-            <button onClick={() => setSelectedTopic(null)} className='hover:opacity-75'>
-              <X className='h-3 w-3' />
-            </button>
-          </span>
-        </div>
-      )}
-
-      {/* 3. Main Articles Feed (Full width in max-w-3xl) */}
-      <div className='w-full'>
-        <div className='mb-4 flex items-center justify-between text-xs text-muted-foreground'>
-          <span>Menampilkan {filtered.length} cerita / artikel</span>
-          {filtered.length > 0 && <span>Diperbarui berkala</span>}
-        </div>
-
-        <Posts
-          posts={filtered}
-          onBookmarkChange={setBookmarkedSlugs}
-        />
-      </div>
-
-      {/* 4. Editorial Discovery & Sidebar Content */}
-      <div className='mt-16 pt-10 border-t border-border/60'>
+      <aside className='min-w-0 border-t border-border/60 pt-10 lg:sticky lg:top-28 lg:self-start lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0'>
         <BlogSidebar
           posts={safePosts}
           selectedTopic={selectedTopic}
           onSelectTopic={setSelectedTopic}
           bookmarkedSlugs={bookmarkedSlugs}
         />
-      </div>
+      </aside>
     </div>
   )
 }

@@ -43,7 +43,7 @@ export default function Header() {
           : 'bg-transparent py-5'
       }`}
     >
-      <nav className='container flex max-w-3xl items-center justify-between px-4 sm:px-6'>
+      <nav className='mx-auto flex w-full max-w-6xl items-center justify-between px-4 sm:px-6'>
         {/* Brand Logo with macOS Style App Icon */}
         <Link
           href='/'
@@ -110,7 +110,7 @@ export default function Header() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className='container mt-2 max-w-3xl px-4 md:hidden'
+            className='mx-auto mt-2 w-full max-w-6xl px-4 md:hidden'
           >
             <div className='rounded-2xl border border-border/80 bg-background/95 p-3 shadow-xl backdrop-blur-xl'>
               <ul className='flex flex-col gap-1 text-sm'>
@@ -187,4 +187,3 @@ function ButtonMenu({
     </button>
   )
 }
-

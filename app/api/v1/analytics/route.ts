@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server'
+import { getAuthUserFromRequest } from '@/lib/authApi'
 import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabaseAdmin'
 
-export async function GET() {
-  if (!isSupabaseAdminConfigured()) return NextResponse.json({ days: [], pages: [], totalViews: 0, uniqueVisitors: 0 })
+export async function GET(request: Request) {
+  const user = await getAuthUserFromRequest(request)
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!isSupabaseAdminConfigured()) {
+    return NextResponse.json(
+      { error: 'Visitor analytics are not configured.' },
+      { status: 503 }
+    )
+  }
 
   const since = new Date()
   since.setDate(since.getDate() - 29)
@@ -16,7 +24,13 @@ export async function GET() {
       .gte('created_at', since.toISOString())
       .order('created_at', { ascending: true })
       .range(offset, offset + 999)
-    if (error) return NextResponse.json({ error: 'Could not load analytics' }, { status: 503 })
+    if (error) {
+      console.error('Error fetching visitor analytics:', error)
+      return NextResponse.json(
+        { error: 'Visitor analytics are unavailable. Check the Supabase analytics migration.' },
+        { status: 503 }
+      )
+    }
     data.push(...(batch || []))
     if (!batch || batch.length < 1000) break
   }

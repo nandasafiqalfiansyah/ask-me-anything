@@ -180,7 +180,7 @@ export default function DashboardPage() {
 
   return (
     <section className='flex min-h-screen flex-col pb-24 pt-28 sm:pt-32'>
-      <div className='w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col'>
+      <div className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6'>
         {/* Top Header Card */}
         <div className='relative mb-8 overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-b from-card/90 via-card/60 to-card/40 p-6 sm:p-8 shadow-xs backdrop-blur-md'>
           <div className='flex flex-col gap-6 md:flex-row md:items-center md:justify-between'>

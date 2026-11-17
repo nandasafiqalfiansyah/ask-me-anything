@@ -7,7 +7,7 @@ export default function PrivacyPage() {
 
   return (
     <div className='py-6 pb-24 pt-40'>
-      <div className='container grid max-w-2xl gap-10 px-4 md:px-6 lg:gap-16 xl:max-w-3xl xl:gap-20'>
+      <div className='mx-auto grid w-full max-w-6xl gap-10 px-4 sm:px-6 lg:gap-16 xl:gap-20'>
         <div className='space-y-2'>
           <h1 className='text-3xl font-bold tracking-tighter sm:text-5xl md:text-6xl'>
             {t('privacy_title')}

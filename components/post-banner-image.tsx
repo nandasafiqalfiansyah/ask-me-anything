@@ -31,9 +31,7 @@ export default function PostBannerImage({ src, alt }: PostBannerImageProps) {
 
   return (
     <>
-      <div
-        className='container mt-10 max-w-3xl sm:mt-12'
-      >
+      <div className='mx-auto mt-10 w-full max-w-6xl px-4 sm:mt-12 sm:px-6'>
         <div
           className='group/banner relative aspect-[2/1] cursor-pointer overflow-hidden rounded-lg border border-border/60 bg-muted'
           onClick={() => setIsOpen(true)}
