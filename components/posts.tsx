@@ -23,17 +23,27 @@ import {
 
 interface PostsProps {
   posts: PostMetadata[]
+  bookmarkedSlugs?: string[]
   onBookmarkChange?: (slugs: string[]) => void
 }
 
-export default function Posts({ posts, onBookmarkChange }: PostsProps) {
+export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: PostsProps) {
   const { language } = useLanguage()
   const [mounted, setMounted] = useState(false)
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null)
   const [likes, setLikes] = useState<Record<string, number>>({})
   const [likedPosts, setLikedPosts] = useState<string[]>([])
-  const [bookmarked, setBookmarked] = useState<string[]>([])
+  const [bookmarked, setBookmarked] = useState<string[]>(bookmarkedSlugs || [])
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
+
+  const externalBookmarksKey = bookmarkedSlugs ? bookmarkedSlugs.join('|') : null
+
+  useEffect(() => {
+    if (bookmarkedSlugs) {
+      setBookmarked(bookmarkedSlugs)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalBookmarksKey])
 
   // Load bookmarks and the current browser's liked articles once on mount.
   useEffect(() => {
@@ -298,6 +308,7 @@ export default function Posts({ posts, onBookmarkChange }: PostsProps) {
                       src={post.image}
                       alt={post.title || ''}
                       fill
+                      referrerPolicy='no-referrer'
                       className='object-cover transition-transform duration-300 group-hover:scale-[1.04]'
                       sizes='(max-width: 640px) 112px, (max-width: 768px) 144px, 176px'
                     />
@@ -344,6 +355,7 @@ export default function Posts({ posts, onBookmarkChange }: PostsProps) {
                 alt={lightboxImage.alt}
                 width={1200}
                 height={800}
+                referrerPolicy='no-referrer'
                 className='max-h-[85vh] w-auto rounded-xl object-contain shadow-2xl'
                 priority
               />

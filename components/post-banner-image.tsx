@@ -39,6 +39,7 @@ export default function PostBannerImage({ src, alt }: PostBannerImageProps) {
           <Image
             src={src}
             alt={alt}
+            referrerPolicy='no-referrer'
             className='object-cover transition-transform duration-300 group-hover/banner:scale-[1.02]'
             fill
             priority
@@ -89,6 +90,7 @@ export default function PostBannerImage({ src, alt }: PostBannerImageProps) {
                 alt={alt}
                 width={1200}
                 height={800}
+                referrerPolicy='no-referrer'
                 className='max-h-[85vh] w-auto rounded-lg object-contain'
                 priority
               />

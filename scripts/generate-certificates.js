@@ -15,7 +15,7 @@ const CERTIFICATES_DATA = [
     accentColor: '#1A73E8', // Google Blue
     accentColorRgb: [0.1, 0.45, 0.91],
     goldColor: '#F9AB00',
-    description: 'Awarded to Nanda Safiq Alfiansyah for graduating with Distinction in the Machine Learning path led by Google, GoTo, and Traveloka (Kemendikbudristek Kampus Merdeka).'
+    description: 'Awarded to Nanda Safiq Alfiansyah for graduating with Distinction (Top 10%) in the Machine Learning curriculum led by Google, GoTo, and Traveloka, demonstrating excellence in Deep Learning and Cloud AI production deployment.'
   },
   {
     id: 2,
@@ -29,7 +29,7 @@ const CERTIFICATES_DATA = [
     accentColor: '#4285F4',
     accentColorRgb: [0.26, 0.52, 0.96],
     goldColor: '#34A853',
-    description: 'Awarded to Nanda Safiq Alfiansyah for comprehensive specialization covering IAM, Compute Engine, Kubernetes Engine, and Cloud Storage architectures.'
+    description: 'Awarded to Nanda Safiq Alfiansyah for comprehensive enterprise cloud specialization covering IAM least-privilege security, Kubernetes (GKE), serverless Cloud Run, VPC networking, and cost-optimized multi-region storage.'
   },
   {
     id: 3,
@@ -43,7 +43,7 @@ const CERTIFICATES_DATA = [
     accentColor: '#FF6F00', // TensorFlow Orange
     accentColorRgb: [1.0, 0.43, 0.0],
     goldColor: '#E65100',
-    description: 'Awarded to Nanda Safiq Alfiansyah for mastering neural networks, Computer Vision with CNNs, Natural Language Processing with RNNs, and Time Series Forecasting.'
+    description: 'Awarded to Nanda Safiq Alfiansyah for professional mastery in neural network architecture, advanced Computer Vision with CNNs, natural language sequence modeling with RNNs/GRUs, and time series forecasting.'
   },
   {
     id: 4,
@@ -57,7 +57,7 @@ const CERTIFICATES_DATA = [
     accentColor: '#2D3E50', // Dicoding Navy
     accentColorRgb: [0.18, 0.24, 0.31],
     goldColor: '#E0A96D',
-    description: 'Awarded to Nanda Safiq Alfiansyah for demonstrating expertise in scalable microservices, CI/CD pipelines, automated testing, Redis caching, and RabbitMQ message queues.'
+    description: 'Awarded to Nanda Safiq Alfiansyah for expert competence in high-throughput microservices, Redis distributed caching, asynchronous RabbitMQ message queues, ACID PostgreSQL schemas, and automated CI/CD pipelines.'
   },
   {
     id: 5,
@@ -71,7 +71,7 @@ const CERTIFICATES_DATA = [
     accentColor: '#00838F', // Dicoding Teal
     accentColorRgb: [0.0, 0.51, 0.56],
     goldColor: '#FFB300',
-    description: 'Awarded to Nanda Safiq Alfiansyah for mastering Progressive Web Apps (PWA), Web Accessibility (a11y), clean code architecture, performance optimization, and E2E testing.'
+    description: 'Awarded to Nanda Safiq Alfiansyah for mastering offline-first Progressive Web Apps (PWA), WCAG accessibility (a11y), clean modular architecture, automated End-to-End testing, and Core Web Vitals optimization.'
   },
   {
     id: 6,
@@ -85,7 +85,7 @@ const CERTIFICATES_DATA = [
     accentColor: '#FF9900', // AWS Orange
     accentColorRgb: [1.0, 0.6, 0.0],
     goldColor: '#232F3E',
-    description: 'Awarded to Nanda Safiq Alfiansyah for expertise in designing highly available, cost-effective, fault-tolerant, and scalable systems on Amazon Web Services.'
+    description: 'Awarded to Nanda Safiq Alfiansyah for excellence in architecting resilient cloud systems: high availability, multi-AZ fault tolerance, Elastic Load Balancing, Auto Scaling, and multi-tier security in Amazon Web Services.'
   }
 ]
 

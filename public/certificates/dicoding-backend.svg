@@ -70,7 +70,7 @@
   <!-- Description / Detail -->
   <foreignObject x="180" y="390" width="640" height="60">
     <p xmlns="http://www.w3.org/1999/xhtml" style="font-family: system-ui, sans-serif; font-size: 13px; color: #4B5563; text-align: center; margin: 0; line-height: 1.5;">
-      Awarded to Nanda Safiq Alfiansyah for demonstrating expertise in scalable microservices, CI/CD pipelines, automated testing, Redis caching, and RabbitMQ message queues.
+      Awarded to Nanda Safiq Alfiansyah for expert competence in high-throughput microservices, Redis distributed caching, asynchronous RabbitMQ message queues, ACID PostgreSQL schemas, and automated CI/CD pipelines.
     </p>
   </foreignObject>
 

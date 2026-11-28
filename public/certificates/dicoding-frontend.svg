@@ -70,7 +70,7 @@
   <!-- Description / Detail -->
   <foreignObject x="180" y="390" width="640" height="60">
     <p xmlns="http://www.w3.org/1999/xhtml" style="font-family: system-ui, sans-serif; font-size: 13px; color: #4B5563; text-align: center; margin: 0; line-height: 1.5;">
-      Awarded to Nanda Safiq Alfiansyah for mastering Progressive Web Apps (PWA), Web Accessibility (a11y), clean code architecture, performance optimization, and E2E testing.
+      Awarded to Nanda Safiq Alfiansyah for mastering offline-first Progressive Web Apps (PWA), WCAG accessibility (a11y), clean modular architecture, automated End-to-End testing, and Core Web Vitals optimization.
     </p>
   </foreignObject>
 

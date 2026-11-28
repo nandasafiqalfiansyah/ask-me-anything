@@ -1,22 +1,13 @@
 'use client'
 
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo, useState, useEffect, useRef } from 'react'
 import { PostMetadata } from '@/lib/posts'
 import Posts from '@/components/posts'
-import BlogSidebar from '@/components/blog-sidebar'
+import BlogSidebar, { matchesBlogTopic } from '@/components/blog-sidebar'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/lib/language-context'
-import {
-  Search,
-  X,
-  Sparkles,
-  SlidersHorizontal,
-  Flame,
-  Clock,
-  Eye,
-  Check
-} from 'lucide-react'
+import { Search, X, Bookmark } from 'lucide-react'
 
 type TabKey = 'for-you' | 'featured' | 'web' | 'backend' | 'shopify' | 'ai'
 type SortKey = 'date-desc' | 'date-asc' | 'views-desc' | 'views-asc'
@@ -24,12 +15,14 @@ type SortKey = 'date-desc' | 'date-asc' | 'views-desc' | 'views-asc'
 export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[] }) {
   const safePosts = useMemo(() => (Array.isArray(posts) ? posts : []), [posts])
   const { t } = useLanguage()
+  const feedTopRef = useRef<HTMLDivElement | null>(null)
   const [activeTab, setActiveTab] = useState<TabKey>('for-you')
   const [query, setQuery] = useState('')
   const [authorFilter, setAuthorFilter] = useState<string>('all')
   const [sortKey, setSortKey] = useState<SortKey>('date-desc')
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
   const [bookmarkedSlugs, setBookmarkedSlugs] = useState<string[]>([])
+  const [showSavedOnly, setShowSavedOnly] = useState(false)
 
   // Load bookmarks on mount
   useEffect(() => {
@@ -38,6 +31,12 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
       if (saved) setBookmarkedSlugs(JSON.parse(saved))
     } catch {}
   }, [])
+
+  const scrollToFeed = () => {
+    if (typeof window !== 'undefined' && feedTopRef.current) {
+      feedTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
 
   const authors = useMemo(() => {
     const unique = new Set(safePosts.map(p => p.author).filter(Boolean) as string[])
@@ -48,60 +47,61 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
   const filtered = useMemo(() => {
     let result = [...safePosts]
 
-    // 1. Tab filter
-    if (activeTab === 'featured') {
-      result = result.filter(p => (p.viewCount ?? 0) > 100 || (p.tags && p.tags.includes('Featured')))
-      if (result.length === 0) result = [...safePosts].slice(0, 4)
-    } else if (activeTab === 'web') {
-      result = result.filter(p => {
-        const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-        return text.includes('next.js') || text.includes('react') || text.includes('web') || text.includes('astro')
-      })
-    } else if (activeTab === 'backend') {
-      result = result.filter(p => {
-        const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-        return text.includes('backend') || text.includes('distributed') || text.includes('database') || text.includes('api') || text.includes('postgresql')
-      })
-    } else if (activeTab === 'shopify') {
-      result = result.filter(p => {
-        const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-        return text.includes('shopify') || text.includes('e-commerce') || text.includes('store')
-      })
-    } else if (activeTab === 'ai') {
-      result = result.filter(p => {
-        const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-        return text.includes('ai') || text.includes('machine learning') || text.includes('model') || text.includes('llm')
-      })
+    // 1. Saved / Reading List filter
+    if (showSavedOnly) {
+      result = result.filter(p => bookmarkedSlugs.includes(p.slug))
     }
 
-    // 2. Selected Topic filter from sidebar
+    // 2. Tab filter (skipped when filtering by sidebar topic so topic filter always works cleanly)
+    if (!selectedTopic && !showSavedOnly) {
+      if (activeTab === 'featured') {
+        result = [...result].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0)).slice(0, 6)
+      } else if (activeTab === 'web') {
+        result = result.filter(p => {
+          const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
+          return text.includes('next.js') || text.includes('nextjs') || text.includes('react') || text.includes('web') || text.includes('astro') || text.includes('mdx')
+        })
+      } else if (activeTab === 'backend') {
+        result = result.filter(p => {
+          const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
+          return text.includes('backend') || text.includes('distributed') || text.includes('database') || text.includes('api') || text.includes('postgresql') || text.includes('laravel') || text.includes('php')
+        })
+      } else if (activeTab === 'shopify') {
+        result = result.filter(p => {
+          const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
+          return text.includes('shopify') || text.includes('e-commerce') || text.includes('store')
+        })
+      } else if (activeTab === 'ai') {
+        result = result.filter(p => {
+          const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
+          return text.includes('ai') || text.includes('machine learning') || text.includes('model') || text.includes('llm')
+        })
+      }
+    }
+
+    // 3. Selected Topic filter from sidebar (uses multi-keyword matching)
     if (selectedTopic) {
-      const q = selectedTopic.toLowerCase()
-      result = result.filter(
-        p =>
-          p.tags?.some(tag => tag.toLowerCase().includes(q)) ||
-          p.title?.toLowerCase().includes(q) ||
-          p.summary?.toLowerCase().includes(q)
-      )
+      result = result.filter(p => matchesBlogTopic(p, selectedTopic))
     }
 
-    // 3. Search query filter
+    // 4. Search query filter
     if (query) {
       const q = query.toLowerCase()
       result = result.filter(
         post =>
           post.title?.toLowerCase().includes(q) ||
           post.summary?.toLowerCase().includes(q) ||
+          post.author?.toLowerCase().includes(q) ||
           post.tags?.some(tag => tag.toLowerCase().includes(q))
       )
     }
 
-    // 4. Author filter
+    // 5. Author filter
     if (authorFilter !== 'all') {
-      result = result.filter(post => post.author === authorFilter)
+      result = result.filter(post => (post.author || 'Nanda Safiq') === authorFilter)
     }
 
-    // 5. Sorting
+    // 6. Sorting
     switch (sortKey) {
       case 'date-desc':
         result.sort((a, b) => {
@@ -126,16 +126,80 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
     }
 
     return result
-  }, [safePosts, activeTab, selectedTopic, query, authorFilter, sortKey])
+  }, [safePosts, activeTab, selectedTopic, query, authorFilter, sortKey, showSavedOnly, bookmarkedSlugs])
 
-  const isFiltered = query.length > 0 || authorFilter !== 'all' || sortKey !== 'date-desc' || selectedTopic !== null
+  const isFiltered =
+    query.length > 0 ||
+    authorFilter !== 'all' ||
+    sortKey !== 'date-desc' ||
+    selectedTopic !== null ||
+    showSavedOnly ||
+    activeTab !== 'for-you'
 
   function resetFilter() {
     setQuery('')
     setAuthorFilter('all')
     setSortKey('date-desc')
     setSelectedTopic(null)
+    setShowSavedOnly(false)
     setActiveTab('for-you')
+  }
+
+  function handleSelectTopic(topic: string | null) {
+    setSelectedTopic(topic)
+    if (topic) {
+      setActiveTab('for-you')
+      setShowSavedOnly(false)
+      scrollToFeed()
+    }
+  }
+
+  function handleSelectAuthor(author: string) {
+    setAuthorFilter(prev => (prev === author ? 'all' : author))
+    setActiveTab('for-you')
+    setShowSavedOnly(false)
+    scrollToFeed()
+  }
+
+  function handleShowFeatured() {
+    setSelectedTopic(null)
+    setShowSavedOnly(false)
+    setAuthorFilter('all')
+    setQuery('')
+    setActiveTab('featured')
+    setSortKey('views-desc')
+    scrollToFeed()
+  }
+
+  function handleSortPopular() {
+    setSelectedTopic(null)
+    setShowSavedOnly(false)
+    setActiveTab('for-you')
+    setSortKey('views-desc')
+    scrollToFeed()
+  }
+
+  function handleRemoveBookmark(slug: string) {
+    const next = bookmarkedSlugs.filter(s => s !== slug)
+    setBookmarkedSlugs(next)
+    if (next.length === 0) {
+      setShowSavedOnly(false)
+    }
+    try {
+      localStorage.setItem('portfolio_bookmarked_posts', JSON.stringify(next))
+    } catch {}
+  }
+
+  function handleToggleSavedOnly() {
+    setShowSavedOnly(prev => {
+      const next = !prev
+      if (next) {
+        setSelectedTopic(null)
+        setActiveTab('for-you')
+        scrollToFeed()
+      }
+      return next
+    })
   }
 
   const tabs: { key: TabKey; label: string }[] = [
@@ -148,18 +212,22 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
   ]
 
   return (
-    <div className='grid w-full grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)] lg:gap-12'>
+    <div
+      ref={feedTopRef}
+      className='grid w-full scroll-mt-28 grid-cols-1 gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)] lg:gap-12'
+    >
       <div className='min-w-0'>
         <div className='mb-6 border-b border-border/60'>
           <div className='scrollbar-none flex items-center gap-6 overflow-x-auto'>
             {tabs.map(tab => {
-              const isActive = activeTab === tab.key && !selectedTopic
+              const isActive = activeTab === tab.key && !selectedTopic && !showSavedOnly
               return (
                 <button
                   key={tab.key}
                   onClick={() => {
                     setActiveTab(tab.key)
                     setSelectedTopic(null)
+                    setShowSavedOnly(false)
                   }}
                   className={`relative whitespace-nowrap pb-3 text-xs font-medium transition-colors sm:text-sm ${
                     isActive
@@ -251,18 +319,43 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
           </div>
         </div>
 
-        {selectedTopic && (
-          <div className='mb-6 flex items-center gap-2 text-xs'>
-            <span className='text-muted-foreground'>Filter topik:</span>
-            <span className='inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-medium text-background'>
-              <span>{selectedTopic}</span>
-              <button
-                onClick={() => setSelectedTopic(null)}
-                className='hover:opacity-75'
-              >
-                <X className='h-3 w-3' />
-              </button>
-            </span>
+        {(selectedTopic || showSavedOnly || authorFilter !== 'all') && (
+          <div className='mb-6 flex flex-wrap items-center gap-2 text-xs'>
+            <span className='text-muted-foreground'>Filter aktif:</span>
+            {selectedTopic && (
+              <span className='inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-medium text-background'>
+                <span>{selectedTopic}</span>
+                <button
+                  onClick={() => setSelectedTopic(null)}
+                  className='hover:opacity-75'
+                >
+                  <X className='h-3 w-3' />
+                </button>
+              </span>
+            )}
+            {showSavedOnly && (
+              <span className='inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 font-medium text-background'>
+                <Bookmark className='h-3 w-3' />
+                <span>Daftar Bacaan</span>
+                <button
+                  onClick={() => setShowSavedOnly(false)}
+                  className='hover:opacity-75'
+                >
+                  <X className='h-3 w-3' />
+                </button>
+              </span>
+            )}
+            {authorFilter !== 'all' && (
+              <span className='inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 font-medium text-foreground'>
+                <span>{authorFilter}</span>
+                <button
+                  onClick={() => setAuthorFilter('all')}
+                  className='hover:opacity-75'
+                >
+                  <X className='h-3 w-3' />
+                </button>
+              </span>
+            )}
           </div>
         )}
 
@@ -272,7 +365,11 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
             {filtered.length > 0 && <span>Diperbarui berkala</span>}
           </div>
 
-          <Posts posts={filtered} onBookmarkChange={setBookmarkedSlugs} />
+          <Posts
+            posts={filtered}
+            bookmarkedSlugs={bookmarkedSlugs}
+            onBookmarkChange={setBookmarkedSlugs}
+          />
         </div>
       </div>
 
@@ -280,8 +377,15 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
         <BlogSidebar
           posts={safePosts}
           selectedTopic={selectedTopic}
-          onSelectTopic={setSelectedTopic}
+          onSelectTopic={handleSelectTopic}
+          onSelectAuthor={handleSelectAuthor}
+          onShowFeatured={handleShowFeatured}
+          onSortPopular={handleSortPopular}
           bookmarkedSlugs={bookmarkedSlugs}
+          onRemoveBookmark={handleRemoveBookmark}
+          showSavedOnly={showSavedOnly}
+          onToggleSavedOnly={handleToggleSavedOnly}
+          activeAuthor={authorFilter}
         />
       </aside>
     </div>
