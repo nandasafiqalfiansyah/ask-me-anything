@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
@@ -7,14 +8,15 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 type Partner = {
   name: string
   label: string
+  logoUrl?: string | null
 }
 
 const DEFAULT_PARTNERS: Partner[] = [
-  { name: 'Google', label: 'Google Bangkit' },
+  { name: 'Google', label: 'Google Bangkit', logoUrl: '/Google__G__logo.svg' },
   { name: 'GoTo', label: 'GoTo Group' },
   { name: 'Traveloka', label: 'Traveloka Academy' },
   { name: 'Dicoding', label: 'Dicoding Indonesia' },
-  { name: 'UMPO', label: 'Univ. Muhammadiyah Ponorogo' },
+  { name: 'UMPO', label: 'Univ. Muhammadiyah Ponorogo', logoUrl: '/images/umpo.png' },
   { name: 'GCP', label: 'Google Cloud Platform' },
   { name: 'TensorFlow', label: 'TensorFlow ML' },
   { name: 'Next.js', label: 'Vercel Ecosystem' }
@@ -22,6 +24,7 @@ const DEFAULT_PARTNERS: Partner[] = [
 
 export default function ExperienceLogos() {
   const [partners, setPartners] = useState<Partner[]>(DEFAULT_PARTNERS)
+  const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({})
 
   const fetchExperiences = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -31,13 +34,14 @@ export default function ExperienceLogos() {
     try {
       const { data, error } = await supabase
         .from('experiences')
-        .select('title')
+        .select('title, logo_url')
         .order('sort_order', { ascending: true })
 
       if (!error && data && data.length > 0) {
         const mapped = data.map(item => ({
           name: item.title,
-          label: item.title
+          label: item.title,
+          logoUrl: item.logo_url || null
         }))
         setPartners(mapped)
       }
@@ -62,7 +66,7 @@ export default function ExperienceLogos() {
         className='mb-6 text-center'
       >
         <p className='text-xs font-semibold uppercase tracking-widest text-muted-foreground'>
-          Affiliated Programs & Ecosystems
+          Affiliated Programs &amp; Ecosystems
         </p>
       </motion.div>
 
@@ -85,9 +89,25 @@ export default function ExperienceLogos() {
           {duplicated.map((item, index) => (
             <div
               key={`${item.name}-${index}`}
-              className='flex items-center gap-2 rounded-xl border border-border/70 bg-card/60 px-4 py-2 text-xs font-medium text-muted-foreground shadow-2xs backdrop-blur-xs transition-colors hover:border-foreground/30 hover:text-foreground'
+              className='flex items-center gap-2.5 rounded-xl border border-border/70 bg-card/60 px-3.5 py-2 text-xs font-medium text-muted-foreground shadow-2xs backdrop-blur-xs transition-colors hover:border-foreground/30 hover:text-foreground'
             >
-              <span className='h-1.5 w-1.5 rounded-full bg-primary/60' />
+              {item.logoUrl && !brokenLogos[item.name] ? (
+                <span className='flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white p-0.5'>
+                  <Image
+                    src={item.logoUrl}
+                    alt={`${item.label} logo`}
+                    width={20}
+                    height={20}
+                    referrerPolicy='no-referrer'
+                    className='h-full w-full object-contain'
+                    onError={() =>
+                      setBrokenLogos(prev => ({ ...prev, [item.name]: true }))
+                    }
+                  />
+                </span>
+              ) : (
+                <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60' />
+              )}
               <span>{item.label}</span>
             </div>
           ))}
@@ -96,4 +116,3 @@ export default function ExperienceLogos() {
     </section>
   )
 }
-

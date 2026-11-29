@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import Image from 'next/image'
 import { AnimatePresence, motion } from 'framer-motion'
 import { BriefcaseBusiness, ChevronDown, ExternalLink, GitBranch, GraduationCap } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
@@ -16,6 +17,7 @@ type JourneyNode = {
   organization: string
   summary: string
   date: string
+  logoUrl: string | null
   description: string | null
   link: string | null
 }
@@ -59,6 +61,7 @@ function toJourneyNodes(experiences: Experience[], education: Education[]): Jour
       organization: item.institution || item.title,
       summary: item.summary,
       date: item.published_at,
+      logoUrl: item.logo_url || null,
       description: item.description,
       link: item.link
     })),
@@ -69,6 +72,7 @@ function toJourneyNodes(experiences: Experience[], education: Education[]): Jour
       organization: '',
       summary: item.summary,
       date: item.published_at,
+      logoUrl: item.logo_url || null,
       description: item.description,
       link: item.link
     }))
@@ -81,6 +85,7 @@ export default function CareerTree() {
   const [experiences, setExperiences] = useState<Experience[]>(FALLBACK_EXPERIENCES)
   const [education, setEducation] = useState<Education[]>(DEFAULT_EDUCATION)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return
@@ -150,16 +155,39 @@ export default function CareerTree() {
                     className='w-full p-4 text-left sm:p-5'
                   >
                     <span className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
-                      <span className='min-w-0 flex-1'>
-                        <span className='mb-2 flex flex-wrap items-center gap-2'>
-                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ${isEducation ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300' : 'bg-teal-500/10 text-teal-700 dark:text-teal-300'}`}>
-                            {isEducation ? <GraduationCap className='h-3.5 w-3.5' /> : <BriefcaseBusiness className='h-3.5 w-3.5' />}
-                            {isEducation ? copy.education : copy.experience}
-                          </span>
-                          {node.organization && <span className='text-xs text-muted-foreground'>{node.organization}</span>}
+                      <span className='flex min-w-0 flex-1 items-start gap-3 sm:gap-4'>
+                        <span className='relative mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-white/95 p-1.5 shadow-2xs sm:h-12 sm:w-12'>
+                          {node.logoUrl && !brokenLogos[node.id] ? (
+                            <Image
+                              src={node.logoUrl}
+                              alt={`${node.title} logo`}
+                              width={48}
+                              height={48}
+                              referrerPolicy='no-referrer'
+                              className='h-full w-full object-contain'
+                              onError={() =>
+                                setBrokenLogos(prev => ({ ...prev, [node.id]: true }))
+                              }
+                            />
+                          ) : isEducation ? (
+                            <GraduationCap className='h-5 w-5 text-indigo-600' />
+                          ) : (
+                            <BriefcaseBusiness className='h-5 w-5 text-teal-600' />
+                          )}
                         </span>
-                        <span className='block font-serif text-base font-bold leading-snug text-foreground sm:text-lg'>{node.title}</span>
-                        <span className='mt-1.5 block text-xs leading-relaxed text-muted-foreground sm:text-sm'>{node.summary}</span>
+                        <span className='min-w-0 flex-1'>
+                          <span className='mb-1.5 flex flex-wrap items-center gap-2'>
+                            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold ${isEducation ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300' : 'bg-teal-500/10 text-teal-700 dark:text-teal-300'}`}>
+                              {isEducation ? <GraduationCap className='h-3 w-3' /> : <BriefcaseBusiness className='h-3 w-3' />}
+                              {isEducation ? copy.education : copy.experience}
+                            </span>
+                            {node.organization && node.organization !== node.title && (
+                              <span className='truncate text-xs text-muted-foreground'>{node.organization}</span>
+                            )}
+                          </span>
+                          <span className='block font-serif text-base font-bold leading-snug text-foreground sm:text-lg'>{node.title}</span>
+                          <span className='mt-1 block text-xs leading-relaxed text-muted-foreground sm:text-sm'>{node.summary}</span>
+                        </span>
                       </span>
                       <span className='flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end'>
                         <span className='rounded-md bg-muted/80 px-2.5 py-1 font-mono text-[0.68rem] text-muted-foreground'>{node.date}</span>
