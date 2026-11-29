@@ -1,14 +1,14 @@
 import { getPostsForSitemap } from '@/lib/posts'
-import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
+import { getSiteUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 import {
   escapeXml,
   inferImageMimeType,
-  resolveFeedSiteUrl,
   toAbsoluteUrl,
   toValidDate
 } from '@/lib/xml'
 
-export const dynamic = 'force-dynamic'
+// ISR Edge cache for 5 minutes so Vercel serves HIT (<50ms) to crawlers & readers
+export const revalidate = 300
 
 const ATOM_HEADERS = {
   'Content-Type': 'application/atom+xml; charset=utf-8',
@@ -23,8 +23,8 @@ export async function HEAD() {
   })
 }
 
-export async function GET(request: Request) {
-  const siteUrl = resolveFeedSiteUrl(request)
+export async function GET() {
+  const siteUrl = getSiteUrl()
   const posts = await getPostsForSitemap().catch(() => [])
 
   const latestDate =

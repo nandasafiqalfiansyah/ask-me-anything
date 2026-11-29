@@ -1,12 +1,9 @@
 import { getPostsForSitemap } from '@/lib/posts'
-import {
-  escapeXml,
-  resolveFeedSiteUrl,
-  toAbsoluteUrl,
-  toValidDate
-} from '@/lib/xml'
+import { getSiteUrl } from '@/lib/site'
+import { escapeXml, toAbsoluteUrl, toValidDate } from '@/lib/xml'
 
-export const dynamic = 'force-dynamic'
+// ISR Edge cache for 5 minutes so Vercel serves HIT (<50ms) to Googlebot
+export const revalidate = 300
 
 const XML_HEADERS = {
   'Content-Type': 'application/xml; charset=utf-8',
@@ -21,8 +18,8 @@ export async function HEAD() {
   })
 }
 
-export async function GET(request: Request) {
-  const siteUrl = resolveFeedSiteUrl(request)
+export async function GET() {
+  const siteUrl = getSiteUrl()
   const posts = await getPostsForSitemap().catch(() => [])
 
   const latestDate =
