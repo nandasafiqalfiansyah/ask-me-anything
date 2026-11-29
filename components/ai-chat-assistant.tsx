@@ -65,11 +65,15 @@ export default function AIChatAssistant() {
   }
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return
+    if (messages.length > 1 || loading) {
       scrollToBottom()
-      setTimeout(() => inputRef.current?.focus(), 150)
     }
-  }, [isOpen, messages, loading])
+    if (typeof window !== 'undefined' && window.innerWidth >= 640) {
+      const timer = setTimeout(() => inputRef.current?.focus(), 150)
+      return () => clearTimeout(timer)
+    }
+  }, [isOpen, messages.length, loading])
 
   const quickPrompts = [
     t('ai_prompt_1'),
@@ -179,7 +183,7 @@ export default function AIChatAssistant() {
             className={`mb-2 sm:mb-3 flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-background/95 shadow-2xl backdrop-blur-md transition-all duration-300 ${
               isExpanded
                 ? 'fixed inset-3 sm:inset-auto sm:right-6 sm:bottom-20 sm:h-[650px] sm:w-[540px] md:w-[600px] max-w-[calc(100vw-1.5rem)] sm:max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100vh-2rem)] z-50'
-                : 'h-[370px] max-h-[65dvh] w-[calc(100vw-1.5rem)] max-w-[310px] sm:h-[520px] sm:max-h-none sm:w-[calc(100vw-2rem)] sm:max-w-[400px]'
+                : 'h-[min(480px,76dvh)] w-[calc(100vw-1.5rem)] max-w-[360px] sm:h-[520px] sm:max-h-none sm:w-[calc(100vw-2rem)] sm:max-w-[400px]'
             }`}
           >
             {/* Header */}
@@ -241,7 +245,7 @@ export default function AIChatAssistant() {
             </div>
 
             {/* Chat Body */}
-            <div className='flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5 sm:space-y-3.5 text-xs'>
+            <div className='min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5 sm:space-y-3.5 text-xs'>
               {messages.map(msg => (
                 <div
                   key={msg.id}
@@ -305,32 +309,32 @@ export default function AIChatAssistant() {
                 </div>
               )}
 
+              {/* Quick Prompts Suggestions — inside scroll flow so they never cover messages */}
+              {!hasInteracted && !loading && (
+                <div className='pl-8 pt-1'>
+                  <p className='mb-1.5 text-[0.68rem] font-medium text-muted-foreground'>
+                    {t('ai_popular_questions')}
+                  </p>
+                  <div className='flex flex-wrap gap-1.5'>
+                    {quickPrompts.map(prompt => (
+                      <button
+                        key={prompt}
+                        type='button'
+                        onClick={() => handleSend(prompt)}
+                        className='rounded-xl border border-border/70 bg-card/80 px-2.5 py-1.5 text-left text-[0.7rem] text-muted-foreground transition-all hover:border-foreground/30 hover:bg-muted hover:text-foreground active:scale-95'
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Quick Prompts Suggestions */}
-            {messages.length <= 3 && !loading && (
-              <div className='border-t border-border/50 bg-card/40 px-3.5 py-2.5'>
-                <p className='mb-1.5 text-[0.68rem] font-medium text-muted-foreground'>
-                  {t('ai_popular_questions')}
-                </p>
-                <div className='flex flex-wrap gap-1.5'>
-                  {quickPrompts.map(prompt => (
-                    <button
-                      key={prompt}
-                      type='button'
-                      onClick={() => handleSend(prompt)}
-                      className='rounded-lg border border-border/70 bg-background/90 px-2.5 py-1 text-[0.7rem] text-muted-foreground transition-all hover:border-foreground/30 hover:bg-muted hover:text-foreground active:scale-95'
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Input Bar */}
-            <div className='border-t border-border/70 bg-card/70 p-2 sm:p-3'>
+            <div className='shrink-0 border-t border-border/70 bg-card/70 p-2 sm:p-3'>
               <div className='flex items-end gap-1.5 sm:gap-2 rounded-xl border border-border/80 bg-background p-1.5 sm:p-2 shadow-2xs focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20'>
                 <textarea
                   ref={inputRef}
@@ -352,7 +356,7 @@ export default function AIChatAssistant() {
                   <Send className='h-3.5 w-3.5' />
                 </button>
               </div>
-              <div className='mt-1.5 flex items-center justify-between px-1 text-[0.62rem] text-muted-foreground'>
+              <div className='mt-1.5 hidden sm:flex items-center justify-between px-1 text-[0.62rem] text-muted-foreground'>
                 <span>{t('ai_send_hint')}</span>
                 <span>Gemini Flash 3.7</span>
               </div>
@@ -383,7 +387,7 @@ export default function AIChatAssistant() {
           {isOpen ? t('ai_toggle_close') : t('ai_toggle_open')}
         </span>
         <span className='sm:hidden font-medium leading-none'>
-          {isOpen ? t('ai_toggle_close') : 'AI Chat'}
+          {isOpen ? 'Tutup' : 'AI Chat'}
         </span>
       </motion.button>
     </aside>

@@ -27,6 +27,21 @@ interface PostsProps {
   onBookmarkChange?: (slugs: string[]) => void
 }
 
+function formatCompactCount(rawValue?: number | null): string {
+  const value = Math.max(0, Math.floor(Number(rawValue) || 0))
+  if (value < 1_000) return String(value)
+  if (value < 1_000_000) {
+    const k = value / 1_000
+    return `${k >= 100 ? Math.round(k) : Number(k.toFixed(1))}K`
+  }
+  if (value < 1_000_000_000) {
+    const m = value / 1_000_000
+    return `${m >= 100 ? Math.round(m) : Number(m.toFixed(1))}M`
+  }
+  const b = value / 1_000_000_000
+  return `${b >= 100 ? Math.round(b) : Number(b.toFixed(1))}B`
+}
+
 function getOrCreateVoterId(): string {
   try {
     let id = localStorage.getItem('portfolio_voter_id')
@@ -299,10 +314,10 @@ export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: Post
                   </Link>
 
                   {/* 3. Bottom Action Bar (Medium style) */}
-                  <div className='mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground'>
-                    <div className='flex items-center gap-3.5 sm:gap-4'>
+                  <div className='mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 text-xs text-muted-foreground'>
+                    <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4'>
                       {/* Star / Recommended Icon */}
-                      <span className='flex items-center text-amber-500' title='Pilihan Rekomendasi'>
+                      <span className='flex shrink-0 items-center text-amber-500' title='Pilihan Rekomendasi'>
                         <Sparkles className='h-3.5 w-3.5' />
                       </span>
 
@@ -311,37 +326,50 @@ export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: Post
                         type='button'
                         onClick={(e) => void handleLike(e, post.slug)}
                         disabled={Boolean(pendingLikes[post.slug])}
-                        title={isLiked ? 'Batalkan suka' : 'Sukai artikel'}
+                        title={`${(likes[post.slug] ?? post.likeCount ?? 0).toLocaleString('id-ID')} suka — ${isLiked ? 'Batalkan suka' : 'Sukai artikel'}`}
                         aria-label={isLiked ? 'Batalkan suka artikel' : 'Sukai artikel'}
                         aria-pressed={isLiked}
-                        className={`flex items-center gap-1.5 transition-colors hover:text-foreground active:scale-95 disabled:opacity-60 ${
+                        className={`flex shrink-0 items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground active:scale-95 disabled:opacity-60 ${
                           isLiked ? 'text-rose-500 font-semibold' : ''
                         }`}
                       >
-                        <Heart className={`h-3.5 w-3.5 transition-transform ${isLiked ? 'fill-rose-500 text-rose-500 scale-110' : ''}`} />
-                        <span className='font-mono text-[0.72rem]'>{(likes[post.slug] ?? post.likeCount ?? 0).toLocaleString('id-ID')}</span>
+                        <Heart className={`h-3.5 w-3.5 shrink-0 transition-transform ${isLiked ? 'fill-rose-500 text-rose-500 scale-110' : ''}`} />
+                        <span className='font-mono text-[0.72rem] tabular-nums'>
+                          {formatCompactCount(likes[post.slug] ?? post.likeCount ?? 0)}
+                        </span>
                       </button>
 
                       {/* Real Comment Count */}
                       <Link
                         href={`/posts/${post.slug}#comments`}
-                        className='flex items-center gap-1.5 transition-colors hover:text-foreground'
-                        title='Lihat komentar pembaca'
+                        className='flex shrink-0 items-center gap-1 whitespace-nowrap transition-colors hover:text-foreground'
+                        title={`${(post.commentCount ?? 0).toLocaleString('id-ID')} komentar`}
                       >
-                        <MessageCircle className='h-3.5 w-3.5' />
-                        <span className='font-mono text-[0.72rem]'>
-                          {(post.commentCount ?? 0).toLocaleString('id-ID')}
+                        <MessageCircle className='h-3.5 w-3.5 shrink-0' />
+                        <span className='font-mono text-[0.72rem] tabular-nums'>
+                          {formatCompactCount(post.commentCount ?? 0)}
                         </span>
                       </Link>
 
+                      {/* Real View Count */}
+                      <span
+                        className='flex shrink-0 items-center gap-1 whitespace-nowrap text-muted-foreground/90'
+                        title={`${(post.viewCount ?? 0).toLocaleString('id-ID')} kali dibaca`}
+                      >
+                        <Eye className='h-3.5 w-3.5 shrink-0' />
+                        <span className='font-mono text-[0.72rem] tabular-nums'>
+                          {formatCompactCount(post.viewCount ?? 0)}
+                        </span>
+                      </span>
+
                       {/* Read time */}
-                      <span className='text-[0.7rem] text-muted-foreground/80 hidden sm:inline-block'>
+                      <span className='hidden shrink-0 whitespace-nowrap text-[0.7rem] text-muted-foreground/80 sm:inline-block'>
                         {getReadTime(post.summary)}
                       </span>
                     </div>
 
                     {/* Right side actions: Bookmark & Share */}
-                    <div className='flex items-center gap-2'>
+                    <div className='flex shrink-0 items-center gap-1.5 sm:gap-2'>
                       {/* Bookmark Button */}
                       <button
                         onClick={(e) => toggleBookmark(e, post.slug)}

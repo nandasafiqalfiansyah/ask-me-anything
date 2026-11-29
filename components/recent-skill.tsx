@@ -561,6 +561,7 @@ export default function RecentSkill() {
   const [viewMode, setViewMode] = useState<'cards' | 'badges'>('badges')
   const [skills, setSkills] = useState<SkillItem[]>(DEFAULT_SKILLS_LIST)
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null)
+  const [showAllMobile, setShowAllMobile] = useState(false)
 
   useEffect(() => {
     fetchSkills()
@@ -684,7 +685,7 @@ export default function RecentSkill() {
         {/* Filter Controls Bar */}
         <div className='mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
           {/* Category Tabs */}
-          <div className='flex flex-wrap gap-1 rounded-xl border border-border/70 bg-card/60 p-1 backdrop-blur-xs shadow-2xs'>
+          <div className='flex flex-nowrap gap-1 overflow-x-auto rounded-xl border border-border/70 bg-card/60 p-1 backdrop-blur-xs shadow-2xs sm:flex-wrap sm:overflow-visible'>
             {categories.map(cat => {
               const count = categoryCounts[cat] || 0
               const isActive = activeCategory === cat
@@ -695,8 +696,11 @@ export default function RecentSkill() {
                 <button
                   key={cat}
                   type='button'
-                  onClick={() => setActiveCategory(cat)}
-                  className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
+                  onClick={() => {
+                    setActiveCategory(cat)
+                    setShowAllMobile(false)
+                  }}
+                  className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all ${
                     isActive
                       ? 'text-foreground font-semibold'
                       : 'text-muted-foreground hover:text-foreground'
@@ -844,61 +848,90 @@ export default function RecentSkill() {
           </motion.div>
         ) : (
           /* Compact Badges / Chips Mode */
-          <motion.div layout className='flex flex-wrap gap-2.5'>
-            <AnimatePresence mode='popLayout'>
-              {filteredSkills.map((skill, index) => {
-                const IconComponent = skill.icon
-                const isHovered = hoveredSkill === skill.name
+          <div>
+            <motion.div
+              layout
+              className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5'
+            >
+              <AnimatePresence mode='popLayout'>
+                {filteredSkills.map((skill, index) => {
+                  const IconComponent = skill.icon
+                  const hideOnMobile =
+                    !showAllMobile &&
+                    !searchQuery.trim() &&
+                    filteredSkills.length > 12 &&
+                    index >= 12
 
-                return (
-                  <motion.div
-                    key={skill.name}
-                    layout
-                    initial={{ opacity: 0, scale: 0.85, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.85 }}
-                    transition={{ duration: 0.25, delay: Math.min(index * 0.02, 0.15) }}
-                    onMouseEnter={() => setHoveredSkill(skill.name)}
-                    onMouseLeave={() => setHoveredSkill(null)}
-                    whileHover={{
-                      scale: 1.05,
-                      y: -2
-                    }}
-                    whileTap={{ scale: 0.96 }}
-                    className='group relative flex cursor-default items-center gap-2 overflow-hidden rounded-xl border border-border/70 bg-card/80 px-3.5 py-2 text-xs font-medium text-foreground shadow-2xs backdrop-blur-xs transition-all duration-200 hover:border-foreground/30 hover:bg-card hover:shadow-md'
-                  >
-                    {/* Specular brand sheen */}
-                    <div
-                      className='pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100'
-                      style={{
-                        background: `radial-gradient(circle at center, ${skill.color}15, transparent 70%)`
+                  return (
+                    <motion.div
+                      key={skill.name}
+                      layout
+                      initial={{ opacity: 0, scale: 0.9, y: 8 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      transition={{ duration: 0.22, delay: Math.min(index * 0.015, 0.15) }}
+                      onMouseEnter={() => setHoveredSkill(skill.name)}
+                      onMouseLeave={() => setHoveredSkill(null)}
+                      whileHover={{
+                        scale: 1.03,
+                        y: -2
                       }}
-                    />
+                      whileTap={{ scale: 0.97 }}
+                      className={`group relative min-w-0 cursor-default items-center gap-2 overflow-hidden rounded-xl border border-border/70 bg-card/80 px-2.5 py-2 text-xs font-medium text-foreground shadow-2xs backdrop-blur-xs transition-all duration-200 hover:border-foreground/30 hover:bg-card hover:shadow-md sm:px-3.5 ${
+                        hideOnMobile ? 'hidden sm:flex' : 'flex'
+                      }`}
+                    >
+                      {/* Specular brand sheen */}
+                      <div
+                        className='pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100'
+                        style={{
+                          background: `radial-gradient(circle at center, ${skill.color}15, transparent 70%)`
+                        }}
+                      />
 
-                    <div className='relative z-10 flex items-center gap-2'>
-                      <IconComponent className='h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110' />
-                      <span className='font-medium'>{skill.name}</span>
-                      <span className='rounded-sm bg-muted/60 px-1.5 py-0.2 font-mono text-[0.62rem] text-muted-foreground'>
-                        {skill.category}
-                      </span>
-                    </div>
-                  </motion.div>
-                )
-              })}
-            </AnimatePresence>
-          </motion.div>
+                      <div className='relative z-10 flex min-w-0 flex-1 items-center gap-2'>
+                        <IconComponent className='h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110' />
+                        <div className='flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-2'>
+                          <span className='truncate font-medium leading-tight'>
+                            {skill.name}
+                          </span>
+                          <span className='truncate font-mono text-[0.6rem] text-muted-foreground/80 sm:shrink-0 sm:rounded-sm sm:bg-muted/60 sm:px-1.5 sm:py-0.2 sm:text-[0.62rem] sm:text-muted-foreground'>
+                            {skill.category}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )
+                })}
+              </AnimatePresence>
+            </motion.div>
+
+            {!searchQuery.trim() && filteredSkills.length > 12 && (
+              <div className='mt-3 flex justify-center sm:hidden'>
+                <button
+                  type='button'
+                  onClick={() => setShowAllMobile(prev => !prev)}
+                  className='inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card/70 px-4 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted'
+                >
+                  {showAllMobile
+                    ? 'Tampilkan lebih sedikit'
+                    : `Lihat semua (${filteredSkills.length})`}
+                </button>
+              </div>
+            )}
+          </div>
         )}
 
         {/* Bottom Footer Note */}
-        <div className='mt-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-border/60 bg-muted/20 p-4 sm:flex-row sm:px-5'>
-          <div className='flex items-center gap-3 text-xs text-muted-foreground'>
-            <span className='flex h-2 w-2 rounded-full bg-emerald-500' />
+        <div className='mt-6 sm:mt-8 flex flex-col items-start justify-between gap-2.5 rounded-2xl border border-border/60 bg-muted/20 p-3.5 sm:flex-row sm:items-center sm:gap-3 sm:px-5 sm:py-4'>
+          <div className='flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground sm:items-center sm:gap-3'>
+            <span className='mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500 sm:mt-0' />
             <span>
               {t('skills_footer_note')}
             </span>
           </div>
 
-          <span className='font-mono text-[0.7rem] text-muted-foreground'>
+          <span className='shrink-0 pl-4 font-mono text-[0.7rem] text-muted-foreground sm:pl-0'>
             {skills.length} {t('skills_count_suffix')}
           </span>
         </div>
