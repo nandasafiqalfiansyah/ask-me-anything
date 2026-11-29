@@ -9,7 +9,15 @@ export const metadata: Metadata = {
   description:
     'Baca kumpulan artikel teknis, panduan Next.js, TypeScript, arsitektur backend, AI, dan praktik pengembangan web modern oleh Nanda Safiq Alfiansyah.',
   alternates: {
-    canonical: '/posts'
+    canonical: '/posts',
+    types: {
+      'application/rss+xml': [
+        { url: '/rss.xml', title: 'Blog RSS Feed — Nanda Safiq Alfiansyah' }
+      ],
+      'application/atom+xml': [
+        { url: '/feed.xml', title: 'Blog Atom Feed — Nanda Safiq Alfiansyah' }
+      ]
+    }
   },
   openGraph: {
     title: 'Blog & Artikel Software Engineering | Nanda Safiq Alfiansyah',

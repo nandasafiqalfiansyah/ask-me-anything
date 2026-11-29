@@ -13,7 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/dashboard', '/dashboard/', '/login', '/api/']
       }
     ],
-    sitemap: `${siteUrl}/sitemap.xml`,
+    sitemap: [`${siteUrl}/sitemap.xml`, `${siteUrl}/posts/sitemap.xml`],
     host: siteUrl
   }
 }

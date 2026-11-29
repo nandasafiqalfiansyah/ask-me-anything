@@ -3,6 +3,8 @@ import { getPageViewCount, incrementPageViewCount } from '@/lib/pageViews'
 
 const KEY_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+let pageViewEventsUnavailable = false
+
 function isValidKey(key: string): boolean {
   return KEY_REGEX.test(key)
 }
@@ -38,14 +40,24 @@ export async function POST(request: Request) {
 
     const views = await incrementPageViewCount(key)
 
-    if (payload.visitorId && /^[0-9a-f-]{36}$/i.test(payload.visitorId)) {
+    if (
+      !pageViewEventsUnavailable &&
+      payload.visitorId &&
+      /^[0-9a-f-]{36}$/i.test(payload.visitorId)
+    ) {
       const { supabaseAdmin, isSupabaseAdminConfigured } = await import('@/lib/supabaseAdmin')
       if (isSupabaseAdminConfigured()) {
         const { error } = await supabaseAdmin.from('page_view_events').insert({
           page_key: key,
           visitor_id: payload.visitorId
         })
-        if (error) console.error('Error recording page view event:', error)
+        if (error) {
+          if (error.code === 'PGRST205' || error.code === '42P01') {
+            pageViewEventsUnavailable = true
+          } else {
+            console.error('Error recording page view event:', error)
+          }
+        }
       }
     }
 

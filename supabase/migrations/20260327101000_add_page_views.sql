@@ -8,7 +8,7 @@ create table if not exists page_views (
 
 create index if not exists page_views_updated_at_idx on page_views(updated_at desc);
 
-create or replace function increment_page_views(page_key text)
+create or replace function increment_page_views(p_page_key text)
 returns bigint
 language plpgsql
 as $$
@@ -16,12 +16,12 @@ declare
   next_views bigint;
 begin
   insert into page_views (page_key, views, updated_at)
-  values (page_key, 1, now())
+  values (p_page_key, 1, now())
   on conflict (page_key)
   do update set
     views = page_views.views + 1,
     updated_at = now()
-  returning views into next_views;
+  returning page_views.views into next_views;
 
   return next_views;
 end;

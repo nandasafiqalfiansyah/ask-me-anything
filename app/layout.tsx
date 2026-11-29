@@ -45,7 +45,15 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   alternates: {
-    canonical: '/'
+    canonical: '/',
+    types: {
+      'application/rss+xml': [
+        { url: '/rss.xml', title: `RSS Feed — ${SITE_NAME}` }
+      ],
+      'application/atom+xml': [
+        { url: '/feed.xml', title: `Atom Feed — ${SITE_NAME}` }
+      ]
+    }
   },
   openGraph: {
     type: 'website',

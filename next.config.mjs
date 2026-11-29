@@ -52,6 +52,22 @@ const nextConfig = (phase) => ({
   },
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons', 'framer-motion']
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/rss.xml',
+        destination: '/api/rss'
+      },
+      {
+        source: '/feed.xml',
+        destination: '/api/feed'
+      },
+      {
+        source: '/posts/sitemap.xml',
+        destination: '/api/blog-sitemap'
+      }
+    ]
   }
 })
 

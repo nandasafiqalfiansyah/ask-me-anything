@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Award,
   Bookmark,
+  Rss,
   X
 } from 'lucide-react'
 
@@ -328,6 +329,23 @@ export default function BlogSidebar({
           <Link href='/privacy' className='transition-colors hover:text-foreground'>Privasi</Link>
           <Link href='/contact' className='transition-colors hover:text-foreground'>Kontak</Link>
           <Link href='/dashboard' className='transition-colors hover:text-foreground'>Admin</Link>
+          <a
+            href='/rss.xml'
+            target='_blank'
+            rel='noopener noreferrer'
+            className='inline-flex items-center gap-1 transition-colors hover:text-foreground'
+          >
+            <Rss className='h-3 w-3' />
+            <span>RSS</span>
+          </a>
+          <a
+            href='/posts/sitemap.xml'
+            target='_blank'
+            rel='noopener noreferrer'
+            className='transition-colors hover:text-foreground'
+          >
+            Blog XML
+          </a>
         </div>
         <p>© 2026 Nanda Safiq Alfiansyah</p>
       </div>
