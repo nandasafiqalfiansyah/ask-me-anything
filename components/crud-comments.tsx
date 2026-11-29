@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDate } from '@/lib/utils'
 import { toast } from 'sonner'
+import PaginatedVirtualList from '@/components/ui/paginated-virtual-list'
 import {
   MessageSquare,
   Pin,
@@ -212,14 +213,19 @@ export default function CrudComments() {
           </p>
         </div>
       ) : (
-        <div className='grid gap-3'>
-          {filteredComments.map(comment => (
+        <PaginatedVirtualList
+          items={filteredComments}
+          getItemKey={comment => comment.id}
+          estimateSize={114}
+          maxHeight={540}
+          defaultPageSize={10}
+          itemLabel='komentar'
+          renderItem={comment => (
             <div
-              key={comment.id}
               className={`rounded-2xl border p-4 transition-all duration-200 hover:border-primary/40 hover:shadow-xs ${
                 comment.isPinned
                   ? 'border-amber-500/30 bg-amber-500/5'
-                  : 'border-border/80 bg-card/70'
+                  : 'border-border/80 bg-card/90'
               }`}
             >
               <div className='flex items-start justify-between gap-4'>
@@ -286,8 +292,8 @@ export default function CrudComments() {
                 </div>
               </div>
             </div>
-          ))}
-        </div>
+          )}
+        />
       )}
     </div>
   )

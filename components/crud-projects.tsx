@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
+import PaginatedVirtualList from '@/components/ui/paginated-virtual-list'
 import {
   FolderGit2,
   Plus,
@@ -498,124 +499,129 @@ export default function CrudProjects() {
               </p>
             </div>
           ) : (
-            filteredProjects.map(project => {
-              const isExpanded = expandedSlug === project.slug
-              return (
-                <div
-                  key={project.slug}
-                  className='rounded-2xl border border-border/80 bg-card/70 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs'
-                >
-                  <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4'>
-                    <div className='flex items-start gap-3.5 min-w-0 flex-1'>
-                      {project.metadata.image ? (
-                        <div className='relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-muted'>
-                          <Image
-                            src={project.metadata.image}
-                            alt={project.metadata.title || project.slug}
-                            fill
-                            className='object-cover'
-                            referrerPolicy='no-referrer'
-                          />
-                        </div>
-                      ) : (
-                        <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
-                          <FolderGit2 className='h-5 w-5' />
-                        </div>
-                      )}
-
-                      <div className='min-w-0 flex-1 space-y-1'>
-                        <div className='flex flex-wrap items-center gap-2'>
-                          <h4 className='font-bold text-sm text-foreground tracking-tight'>
-                            {project.metadata.title || project.slug}
-                          </h4>
-                          <span className='rounded-md bg-muted px-2 py-0.5 font-mono text-[0.7rem] text-muted-foreground'>
-                            /{project.slug}
-                          </span>
-                        </div>
-
-                        {project.metadata.summary && (
-                          <p className='text-xs text-muted-foreground line-clamp-1'>
-                            {project.metadata.summary}
-                          </p>
+            <PaginatedVirtualList
+              items={filteredProjects}
+              getItemKey={project => project.slug}
+              estimateSize={108}
+              maxHeight={560}
+              defaultPageSize={10}
+              itemLabel='proyek'
+              renderItem={project => {
+                const isExpanded = expandedSlug === project.slug
+                return (
+                  <div className='rounded-2xl border border-border/80 bg-card/90 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs'>
+                    <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4'>
+                      <div className='flex items-start gap-3.5 min-w-0 flex-1'>
+                        {project.metadata.image ? (
+                          <div className='relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-muted'>
+                            <Image
+                              src={project.metadata.image}
+                              alt={project.metadata.title || project.slug}
+                              fill
+                              className='object-cover'
+                              referrerPolicy='no-referrer'
+                            />
+                          </div>
+                        ) : (
+                          <div className='flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
+                            <FolderGit2 className='h-5 w-5' />
+                          </div>
                         )}
 
-                        <div className='flex flex-wrap items-center gap-2 text-[0.72rem] text-muted-foreground pt-0.5'>
-                          <span>{project.metadata.publishedAt}</span>
-                          {project.metadata.tags && project.metadata.tags.length > 0 && (
-                            <>
-                              <span>•</span>
-                              <div className='flex flex-wrap gap-1'>
-                                {project.metadata.tags.slice(0, 4).map(t => (
-                                  <span
-                                    key={t}
-                                    className='rounded-md bg-primary/5 px-1.5 py-0.2 text-[0.68rem] font-medium text-primary'
-                                  >
-                                    {t}
-                                  </span>
-                                ))}
-                                {project.metadata.tags.length > 4 && (
-                                  <span className='text-[0.68rem] text-muted-foreground'>
-                                    +{project.metadata.tags.length - 4}
-                                  </span>
-                                )}
-                              </div>
-                            </>
+                        <div className='min-w-0 flex-1 space-y-1'>
+                          <div className='flex flex-wrap items-center gap-2'>
+                            <h4 className='font-bold text-sm text-foreground tracking-tight'>
+                              {project.metadata.title || project.slug}
+                            </h4>
+                            <span className='rounded-md bg-muted px-2 py-0.5 font-mono text-[0.7rem] text-muted-foreground'>
+                              /{project.slug}
+                            </span>
+                          </div>
+
+                          {project.metadata.summary && (
+                            <p className='text-xs text-muted-foreground line-clamp-1'>
+                              {project.metadata.summary}
+                            </p>
                           )}
+
+                          <div className='flex flex-wrap items-center gap-2 text-[0.72rem] text-muted-foreground pt-0.5'>
+                            <span>{project.metadata.publishedAt}</span>
+                            {project.metadata.tags && project.metadata.tags.length > 0 && (
+                              <>
+                                <span>•</span>
+                                <div className='flex flex-wrap gap-1'>
+                                  {project.metadata.tags.slice(0, 4).map(t => (
+                                    <span
+                                      key={t}
+                                      className='rounded-md bg-primary/5 px-1.5 py-0.2 text-[0.68rem] font-medium text-primary'
+                                    >
+                                      {t}
+                                    </span>
+                                  ))}
+                                  {project.metadata.tags.length > 4 && (
+                                    <span className='text-[0.68rem] text-muted-foreground'>
+                                      +{project.metadata.tags.length - 4}
+                                    </span>
+                                  )}
+                                </div>
+                              </>
+                            )}
+                          </div>
                         </div>
+                      </div>
+
+                      <div className='flex items-center gap-1.5 self-end sm:self-center shrink-0'>
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          onClick={() => setExpandedSlug(isExpanded ? null : project.slug)}
+                          className='h-8 gap-1 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground'
+                        >
+                          {isExpanded ? <ChevronUp className='h-3.5 w-3.5' /> : <ChevronDown className='h-3.5 w-3.5' />}
+                          <span>{isExpanded ? 'Tutup' : 'Rincian'}</span>
+                        </Button>
+
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => startEdit(project)}
+                          disabled={loading}
+                          className='h-8 gap-1 rounded-xl text-xs font-medium'
+                        >
+                          <Pencil className='h-3.5 w-3.5' />
+                          <span>Edit</span>
+                        </Button>
+
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          onClick={() => handleDelete(project.slug, project.metadata.title)}
+                          disabled={loading}
+                          className='h-8 w-8 p-0 rounded-xl text-red-500 hover:bg-red-500/10'
+                          title='Hapus proyek'
+                        >
+                          <Trash2 className='h-3.5 w-3.5' />
+                        </Button>
                       </div>
                     </div>
 
-                    <div className='flex items-center gap-1.5 self-end sm:self-center shrink-0'>
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        onClick={() => setExpandedSlug(isExpanded ? null : project.slug)}
-                        className='h-8 gap-1 rounded-xl text-xs font-medium text-muted-foreground hover:text-foreground'
-                      >
-                        {isExpanded ? <ChevronUp className='h-3.5 w-3.5' /> : <ChevronDown className='h-3.5 w-3.5' />}
-                        <span>{isExpanded ? 'Tutup' : 'Rincian'}</span>
-                      </Button>
-
-                      <Button
-                        size='sm'
-                        variant='secondary'
-                        onClick={() => startEdit(project)}
-                        disabled={loading}
-                        className='h-8 gap-1 rounded-xl text-xs font-medium'
-                      >
-                        <Pencil className='h-3.5 w-3.5' />
-                        <span>Edit</span>
-                      </Button>
-
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        onClick={() => handleDelete(project.slug, project.metadata.title)}
-                        disabled={loading}
-                        className='h-8 w-8 p-0 rounded-xl text-red-500 hover:bg-red-500/10'
-                        title='Hapus proyek'
-                      >
-                        <Trash2 className='h-3.5 w-3.5' />
-                      </Button>
-                    </div>
+                    {isExpanded && (
+                      <div className='mt-3 border-t border-border/70 pt-3 space-y-2 text-xs'>
+                        {project.content && (
+                          <div>
+                            <span className='font-semibold text-muted-foreground'>Cuplikan Konten:</span>
+                            <pre className='mt-1 max-h-40 overflow-y-auto rounded-xl bg-muted/40 p-3 font-mono text-[0.72rem] text-foreground'>
+                              {project.content.slice(0, 400)}
+                              {project.content.length > 400 && '...'}
+                            </pre>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
-
-                  {isExpanded && (
-                    <div className='mt-3 border-t border-border/70 pt-3 space-y-2 text-xs'>
-                      {project.content && (
-                        <div>
-                          <span className='font-semibold text-muted-foreground'>Cuplikan Konten:</span>
-                          <pre className='mt-1 max-h-40 overflow-y-auto rounded-xl bg-muted/40 p-3 font-mono text-[0.72rem] text-foreground'>
-                            {project.content.slice(0, 400)}
-                            {project.content.length > 400 && '...'}
-                          </pre>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )
-            })
+                )
+              }}
+            />
           )}
         </div>
       )}

@@ -7,6 +7,7 @@ import BlogSidebar, { matchesBlogTopic } from '@/components/blog-sidebar'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/lib/language-context'
+import PaginationControls from '@/components/ui/pagination-controls'
 import { Search, X, Bookmark } from 'lucide-react'
 
 type TabKey = 'for-you' | 'featured' | 'web' | 'backend' | 'shopify' | 'ai'
@@ -23,12 +24,17 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
   const [bookmarkedSlugs, setBookmarkedSlugs] = useState<string[]>([])
   const [showSavedOnly, setShowSavedOnly] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(8)
 
-  // Load bookmarks on mount
+  // Load bookmarks and optional ?q= search query (for SearchAction SEO) on mount
   useEffect(() => {
     try {
       const saved = localStorage.getItem('portfolio_bookmarked_posts')
       if (saved) setBookmarkedSlugs(JSON.parse(saved))
+      const params = new URLSearchParams(window.location.search)
+      const qParam = params.get('q')
+      if (qParam) setQuery(qParam)
     } catch {}
   }, [])
 
@@ -127,6 +133,24 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
 
     return result
   }, [safePosts, activeTab, selectedTopic, query, authorFilter, sortKey, showSavedOnly, bookmarkedSlugs])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [activeTab, selectedTopic, query, authorFilter, sortKey, showSavedOnly])
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1)
+    }
+  }, [currentPage, totalPages])
+
+  const paginatedPosts = useMemo(() => {
+    const safePage = Math.min(currentPage, totalPages)
+    const start = (safePage - 1) * pageSize
+    return filtered.slice(start, start + pageSize)
+  }, [filtered, currentPage, pageSize, totalPages])
 
   const isFiltered =
     query.length > 0 ||
@@ -366,10 +390,30 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
           </div>
 
           <Posts
-            posts={filtered}
+            posts={paginatedPosts}
             bookmarkedSlugs={bookmarkedSlugs}
             onBookmarkChange={setBookmarkedSlugs}
           />
+
+          {filtered.length > pageSize && (
+            <PaginationControls
+              currentPage={currentPage}
+              totalItems={filtered.length}
+              pageSize={pageSize}
+              pageSizeOptions={[8, 16, 24]}
+              itemLabel='artikel'
+              onPageChange={nextPage => {
+                setCurrentPage(nextPage)
+                scrollToFeed()
+              }}
+              onPageSizeChange={nextSize => {
+                setPageSize(nextSize)
+                setCurrentPage(1)
+                scrollToFeed()
+              }}
+              className='mt-8'
+            />
+          )}
         </div>
       </div>
 

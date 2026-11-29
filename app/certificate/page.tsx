@@ -11,6 +11,8 @@ import CertificateCard, {
   resolveCertificateAssets
 } from '@/components/certificate-card'
 import PdfCanvasViewer from '@/components/pdf-canvas-viewer'
+import PaginationControls from '@/components/ui/pagination-controls'
+import { Input } from '@/components/ui/input'
 import {
   FileText,
   ExternalLink,
@@ -23,6 +25,7 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
+  Search,
   X
 } from 'lucide-react'
 
@@ -35,10 +38,13 @@ export default function CertificateCatalog() {
   const [selectedCertificate, setSelectedCertificate] =
     useState<Certificate | null>(null)
   const [showModal, setShowModal] = useState(false)
-  const [groupByCompany, setGroupByCompany] = useState(true)
+  const [groupByCompany, setGroupByCompany] = useState(false)
   const [previewTab, setPreviewTab] = useState<'visual' | 'pdf'>('visual')
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [zoomLevel, setZoomLevel] = useState(1)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [pageSize, setPageSize] = useState(8)
 
   useEffect(() => {
     async function loadCertificates() {
@@ -113,8 +119,39 @@ export default function CertificateCatalog() {
     }
   }, [])
 
+  const filteredCertificates = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim()
+    if (!q) return certificates
+    return certificates.filter(
+      cert =>
+        cert.title.toLowerCase().includes(q) ||
+        cert.company.toLowerCase().includes(q) ||
+        (cert.credential_id && cert.credential_id.toLowerCase().includes(q)) ||
+        (cert.description && cert.description.toLowerCase().includes(q))
+    )
+  }, [certificates, searchQuery])
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredCertificates.length / pageSize)
+  )
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery, groupByCompany])
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(1)
+  }, [currentPage, totalPages])
+
+  const paginatedCertificates = useMemo(() => {
+    const safePage = Math.min(currentPage, totalPages)
+    const start = (safePage - 1) * pageSize
+    return filteredCertificates.slice(start, start + pageSize)
+  }, [filteredCertificates, currentPage, pageSize, totalPages])
+
   const groupedCertificates = useMemo(() => {
-    return certificates.reduce(
+    return paginatedCertificates.reduce(
       (acc, cert) => {
         if (!acc[cert.company]) {
           acc[cert.company] = []
@@ -124,7 +161,7 @@ export default function CertificateCatalog() {
       },
       {} as Record<string, Certificate[]>
     )
-  }, [certificates])
+  }, [paginatedCertificates])
 
   const formatCertDate = useCallback(
     (dateStr: string) => {
@@ -165,27 +202,49 @@ export default function CertificateCatalog() {
             {t('cert_catalog_sub')}
           </p>
 
-          {/* Toggle View and Mobile Indicator */}
-          <div className='mt-6 flex flex-wrap items-center justify-between gap-3'>
-            <div className='flex items-center gap-3'>
-              <span className='text-xs font-medium text-muted-foreground'>
-                {t('cert_display_mode')}
-              </span>
-              <Button
-                variant={groupByCompany ? 'default' : 'outline'}
-                size='sm'
-                className='h-8 rounded-xl text-xs'
-                onClick={() => setGroupByCompany(prev => !prev)}
-              >
-                {groupByCompany
-                  ? t('cert_grouped_company')
-                  : t('cert_list_all')}
-              </Button>
+          {/* Search, Toggle View, and Mobile Indicator */}
+          <div className='mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='relative w-full sm:max-w-xs'>
+              <Search className='absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground' />
+              <Input
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder='Cari judul, penerbit, atau ID...'
+                className='h-9 rounded-xl pl-9 pr-8 text-xs'
+              />
+              {searchQuery && (
+                <button
+                  type='button'
+                  onClick={() => setSearchQuery('')}
+                  className='absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground'
+                  aria-label='Hapus pencarian'
+                >
+                  <X className='h-3.5 w-3.5' />
+                </button>
+              )}
             </div>
 
-            <div className='inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-3 py-1 text-[0.72rem] text-muted-foreground shadow-2xs'>
-              <Smartphone className='h-3.5 w-3.5 shrink-0 text-primary' />
-              <span>{t('cert_mobile_pdf_tip')}</span>
+            <div className='flex flex-wrap items-center gap-2.5'>
+              <div className='flex items-center gap-2'>
+                <span className='text-xs font-medium text-muted-foreground'>
+                  {t('cert_display_mode')}
+                </span>
+                <Button
+                  variant={groupByCompany ? 'default' : 'outline'}
+                  size='sm'
+                  className='h-8 rounded-xl text-xs'
+                  onClick={() => setGroupByCompany(prev => !prev)}
+                >
+                  {groupByCompany
+                    ? t('cert_grouped_company')
+                    : t('cert_list_all')}
+                </Button>
+              </div>
+
+              <div className='inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-3 py-1 text-[0.72rem] text-muted-foreground shadow-2xs'>
+                <Smartphone className='h-3.5 w-3.5 shrink-0 text-primary' />
+                <span>{t('cert_mobile_pdf_tip')}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -200,48 +259,66 @@ export default function CertificateCatalog() {
               </p>
             </div>
           </div>
-        ) : certificates.length > 0 ? (
-          groupByCompany ? (
-            <div className='space-y-12'>
-              {Object.entries(groupedCertificates).map(([company, certs]) => (
-                <div key={company}>
-                  <div className='mb-5 flex items-center justify-between border-b border-border/60 pb-2.5'>
-                    <h2 className='font-serif text-xl font-bold tracking-tight sm:text-2xl'>
-                      {company}
-                    </h2>
-                    <span className='rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground'>
-                      {certs.length} Sertifikat
-                    </span>
+        ) : filteredCertificates.length > 0 ? (
+          <div className='space-y-8'>
+            {groupByCompany ? (
+              <div className='space-y-12'>
+                {Object.entries(groupedCertificates).map(([company, certs]) => (
+                  <div key={company}>
+                    <div className='mb-5 flex items-center justify-between border-b border-border/60 pb-2.5'>
+                      <h2 className='font-serif text-xl font-bold tracking-tight sm:text-2xl'>
+                        {company}
+                      </h2>
+                      <span className='rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground'>
+                        {certs.length} Sertifikat
+                      </span>
+                    </div>
+                    <div className='grid gap-6 sm:grid-cols-2'>
+                      {certs.map(cert => (
+                        <CertificateCard
+                          key={cert.id}
+                          cert={cert}
+                          formattedDate={formatCertDate(cert.issued_date)}
+                          verifyBadgeLabel={verifyBadgeLabel}
+                          viewLabel={viewLabel}
+                          onOpenPreview={openPreview}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <div className='grid gap-6 sm:grid-cols-2'>
-                    {certs.map(cert => (
-                      <CertificateCard
-                        key={cert.id}
-                        cert={cert}
-                        formattedDate={formatCertDate(cert.issued_date)}
-                        verifyBadgeLabel={verifyBadgeLabel}
-                        viewLabel={viewLabel}
-                        onOpenPreview={openPreview}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className='grid gap-6 sm:grid-cols-2'>
-              {certificates.map(cert => (
-                <CertificateCard
-                  key={cert.id}
-                  cert={cert}
-                  formattedDate={formatCertDate(cert.issued_date)}
-                  verifyBadgeLabel={verifyBadgeLabel}
-                  viewLabel={viewLabel}
-                  onOpenPreview={openPreview}
-                />
-              ))}
-            </div>
-          )
+                ))}
+              </div>
+            ) : (
+              <div className='grid gap-6 sm:grid-cols-2'>
+                {paginatedCertificates.map(cert => (
+                  <CertificateCard
+                    key={cert.id}
+                    cert={cert}
+                    formattedDate={formatCertDate(cert.issued_date)}
+                    verifyBadgeLabel={verifyBadgeLabel}
+                    viewLabel={viewLabel}
+                    onOpenPreview={openPreview}
+                  />
+                ))}
+              </div>
+            )}
+
+            <PaginationControls
+              currentPage={currentPage}
+              totalItems={filteredCertificates.length}
+              pageSize={pageSize}
+              pageSizeOptions={[8, 16, 24]}
+              itemLabel='sertifikat'
+              onPageChange={nextPage => {
+                setCurrentPage(nextPage)
+                window.scrollTo({ top: 0, behavior: 'smooth' })
+              }}
+              onPageSizeChange={nextSize => {
+                setPageSize(nextSize)
+                setCurrentPage(1)
+              }}
+            />
+          </div>
         ) : (
           <div className='flex min-h-[300px] items-center justify-center rounded-2xl border border-dashed border-border p-8'>
             <div className='text-center'>

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
+import PaginatedVirtualList from '@/components/ui/paginated-virtual-list'
 import {
   Plus,
   Pencil,
@@ -894,12 +895,15 @@ export default function CrudInvoices() {
               )}
             </div>
           ) : (
-            <div className='grid gap-3'>
-              {filteredInvoices.map(invoice => (
-                <div
-                  key={invoice.id}
-                  className='group relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/70 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs sm:flex-row sm:items-center sm:justify-between'
-                >
+            <PaginatedVirtualList
+              items={filteredInvoices}
+              getItemKey={invoice => invoice.id}
+              estimateSize={114}
+              maxHeight={540}
+              defaultPageSize={10}
+              itemLabel='invoice'
+              renderItem={invoice => (
+                <div className='group relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/90 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs sm:flex-row sm:items-center sm:justify-between'>
                   {/* Left info */}
                   <div className='flex items-start gap-3.5 min-w-0 flex-1'>
                     <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary'>
@@ -1001,8 +1005,8 @@ export default function CrudInvoices() {
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
+              )}
+            />
           )}
         </div>
       )}

@@ -8,6 +8,7 @@ import MarkdownEditor from '@/components/markdown-editor'
 import DragDropImageUpload from '@/components/drag-drop-image-upload'
 import Markdown from 'react-markdown'
 import { toast } from 'sonner'
+import PaginatedVirtualList from '@/components/ui/paginated-virtual-list'
 import {
   FileText,
   Plus,
@@ -906,14 +907,17 @@ export default function CrudPosts() {
           )}
         </div>
       ) : (
-        <div className='grid gap-3'>
-          {filteredPosts.map(post => {
+        <PaginatedVirtualList
+          items={filteredPosts}
+          getItemKey={post => post.id}
+          estimateSize={106}
+          maxHeight={580}
+          defaultPageSize={10}
+          itemLabel='artikel'
+          renderItem={post => {
             const readingTime = calculateReadingTime(post.content)
             return (
-              <div
-                key={post.id}
-                className='group relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/70 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs sm:flex-row sm:items-center sm:justify-between'
-              >
+              <div className='group relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/90 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs sm:flex-row sm:items-center sm:justify-between'>
                 {/* Left: Thumbnail & Main Info */}
                 <div className='flex items-start gap-3.5 min-w-0 flex-1'>
                   {post.image ? (
@@ -922,6 +926,7 @@ export default function CrudPosts() {
                       <img
                         src={post.image}
                         alt={post.title}
+                        loading='lazy'
                         className='h-full w-full object-cover transition-transform duration-300 group-hover:scale-105'
                         onError={e => {
                           e.currentTarget.style.display = 'none'
@@ -1054,8 +1059,8 @@ export default function CrudPosts() {
                 </div>
               </div>
             )
-          })}
-        </div>
+          }}
+        />
       )}
     </div>
   )

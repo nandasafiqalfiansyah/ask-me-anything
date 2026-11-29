@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import DragDropPdfUpload from '@/components/drag-drop-pdf-upload'
+import PaginationControls from '@/components/ui/pagination-controls'
 import { renderPdfFileToThumbnailBlob } from '@/lib/pdf-renderer'
+import { Search, X } from 'lucide-react'
 import {
   DndContext,
   closestCenter,
@@ -175,7 +177,10 @@ export default function CrudCertificates() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
-  const [groupByCompany, setGroupByCompany] = useState(true)
+  const [groupByCompany, setGroupByCompany] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -464,16 +469,49 @@ export default function CrudCertificates() {
     }
   }
 
-  // Group certificates by company
-  const groupedCertificates = certificates.reduce(
-    (acc, cert) => {
-      if (!acc[cert.company]) {
-        acc[cert.company] = []
-      }
-      acc[cert.company].push(cert)
-      return acc
-    },
-    {} as Record<string, Certificate[]>
+  const filteredCertificates = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim()
+    if (!q) return certificates
+    return certificates.filter(
+      c =>
+        c.title.toLowerCase().includes(q) ||
+        c.company.toLowerCase().includes(q) ||
+        (c.credential_id && c.credential_id.toLowerCase().includes(q))
+    )
+  }, [certificates, searchQuery])
+
+  const effectivePageSize =
+    pageSize <= 0 ? Math.max(1, filteredCertificates.length) : pageSize
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredCertificates.length / effectivePageSize)
+  )
+
+  useEffect(() => {
+    if (page > totalPages) setPage(1)
+  }, [page, totalPages])
+
+  const paginatedCertificates = useMemo(() => {
+    if (pageSize <= 0) return filteredCertificates
+    const safePage = Math.min(page, totalPages)
+    const start = (safePage - 1) * pageSize
+    return filteredCertificates.slice(start, start + pageSize)
+  }, [filteredCertificates, page, pageSize, totalPages])
+
+  // Group paginated certificates by company
+  const groupedCertificates = useMemo(
+    () =>
+      paginatedCertificates.reduce(
+        (acc, cert) => {
+          if (!acc[cert.company]) {
+            acc[cert.company] = []
+          }
+          acc[cert.company].push(cert)
+          return acc
+        },
+        {} as Record<string, Certificate[]>
+      ),
+    [paginatedCertificates]
   )
 
   return (
@@ -733,41 +771,115 @@ export default function CrudCertificates() {
         </div>
       </form>
 
-      {/* Toggle View */}
-      <div className='flex items-center gap-2'>
-        <label className='text-sm font-medium'>Group by Company:</label>
-        <Button
-          variant={groupByCompany ? 'default' : 'outline'}
-          size='sm'
-          onClick={() => setGroupByCompany(!groupByCompany)}
-        >
-          {groupByCompany ? 'Yes' : 'No'}
-        </Button>
+      {/* List Controls: Search & Group Toggle */}
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='relative flex-1 max-w-md'>
+          <Search className='absolute left-3 top-2.5 h-4 w-4 text-muted-foreground' />
+          <Input
+            placeholder='Cari judul sertifikat, penerbit, atau ID...'
+            value={searchQuery}
+            onChange={e => {
+              setSearchQuery(e.target.value)
+              setPage(1)
+            }}
+            className='h-9 rounded-xl pl-9 pr-8 text-xs'
+          />
+          {searchQuery && (
+            <button
+              type='button'
+              onClick={() => {
+                setSearchQuery('')
+                setPage(1)
+              }}
+              className='absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground'
+            >
+              <X className='h-4 w-4' />
+            </button>
+          )}
+        </div>
+
+        <div className='flex items-center gap-2'>
+          <label className='text-xs font-medium text-muted-foreground'>
+            Kelompokkan Penerbit:
+          </label>
+          <Button
+            type='button'
+            variant={groupByCompany ? 'default' : 'outline'}
+            size='sm'
+            className='h-8 rounded-xl text-xs'
+            onClick={() => setGroupByCompany(prev => !prev)}
+          >
+            {groupByCompany ? 'Ya' : 'Tidak'}
+          </Button>
+        </div>
       </div>
 
-      {/* List with Drag and Drop */}
-      <div className='space-y-4'>
-        <h4 className='font-semibold'>Certificate List (Drag to reorder)</h4>
+      {/* Paginated & Bounded Scrollable Certificate List with Drag and Drop */}
+      <div className='space-y-3'>
+        <div className='flex items-center justify-between'>
+          <h4 className='text-sm font-semibold'>
+            Daftar Sertifikat (Drag untuk ubah urutan)
+          </h4>
+          <span className='text-xs text-muted-foreground'>
+            {filteredCertificates.length} hasil
+          </span>
+        </div>
 
-        {groupByCompany ? (
-          // Grouped view by company
-          <div className='space-y-6'>
-            {Object.entries(groupedCertificates).map(([company, certs]) => (
-              <div key={company} className='space-y-2'>
-                <h5 className='text-lg font-semibold text-primary'>
-                  {company}
-                </h5>
+        {filteredCertificates.length === 0 && !loading ? (
+          <p className='rounded-2xl border border-dashed border-border/80 py-8 text-center text-xs text-muted-foreground'>
+            {searchQuery
+              ? 'Tidak ada sertifikat yang cocok dengan pencarian.'
+              : 'Belum ada sertifikat. Tambahkan di atas!'}
+          </p>
+        ) : (
+          <>
+            <div className='max-h-[540px] overflow-y-auto overscroll-contain rounded-2xl border border-border/50 bg-muted/15 p-2.5'>
+              {groupByCompany ? (
+                <div className='space-y-5'>
+                  {Object.entries(groupedCertificates).map(
+                    ([company, certs]) => (
+                      <div key={company} className='space-y-2'>
+                        <h5 className='px-1 text-sm font-semibold text-primary'>
+                          {company} ({certs.length})
+                        </h5>
+                        <DndContext
+                          sensors={sensors}
+                          collisionDetection={closestCenter}
+                          onDragEnd={handleDragEnd}
+                        >
+                          <SortableContext
+                            items={certs.map(c => c.id)}
+                            strategy={verticalListSortingStrategy}
+                          >
+                            <div className='space-y-2'>
+                              {certs.map(cert => (
+                                <SortableCertificateItem
+                                  key={cert.id}
+                                  certificate={cert}
+                                  onEdit={handleEdit}
+                                  onDelete={handleDelete}
+                                  loading={loading}
+                                />
+                              ))}
+                            </div>
+                          </SortableContext>
+                        </DndContext>
+                      </div>
+                    )
+                  )}
+                </div>
+              ) : (
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
                   onDragEnd={handleDragEnd}
                 >
                   <SortableContext
-                    items={certs.map(c => c.id)}
+                    items={paginatedCertificates.map(c => c.id)}
                     strategy={verticalListSortingStrategy}
                   >
                     <div className='space-y-2'>
-                      {certs.map(cert => (
+                      {paginatedCertificates.map(cert => (
                         <SortableCertificateItem
                           key={cert.id}
                           certificate={cert}
@@ -779,39 +891,20 @@ export default function CrudCertificates() {
                     </div>
                   </SortableContext>
                 </DndContext>
-              </div>
-            ))}
-          </div>
-        ) : (
-          // Ungrouped view
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={certificates.map(c => c.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              <div className='space-y-2'>
-                {certificates.map(cert => (
-                  <SortableCertificateItem
-                    key={cert.id}
-                    certificate={cert}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                    loading={loading}
-                  />
-                ))}
-              </div>
-            </SortableContext>
-          </DndContext>
-        )}
+              )}
+            </div>
 
-        {certificates.length === 0 && !loading && (
-          <p className='py-4 text-center text-sm text-muted-foreground'>
-            No certificates yet. Add one above!
-          </p>
+            <PaginationControls
+              currentPage={page}
+              totalItems={filteredCertificates.length}
+              pageSize={pageSize}
+              pageSizeOptions={[10, 20, 50]}
+              allowShowAll
+              itemLabel='sertifikat'
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </>
         )}
       </div>
     </div>

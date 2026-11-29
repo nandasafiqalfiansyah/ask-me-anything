@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
+import PaginatedVirtualList from '@/components/ui/paginated-virtual-list'
 import {
   Users,
   Search,
@@ -258,106 +259,111 @@ export default function CrudUsers() {
             </p>
           </div>
         ) : (
-          filteredUsers.map(user => {
-            const isEditing = editingId === user.id
-            return (
-              <div
-                key={user.id}
-                className='flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/70 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs sm:flex-row sm:items-center sm:justify-between'
-              >
-                <div className='flex items-start gap-3.5 min-w-0 flex-1'>
-                  <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary font-bold text-sm uppercase'>
-                    {user.email.slice(0, 2)}
+          <PaginatedVirtualList
+            items={filteredUsers}
+            getItemKey={user => user.id}
+            estimateSize={100}
+            maxHeight={520}
+            defaultPageSize={10}
+            itemLabel='pengguna'
+            renderItem={user => {
+              const isEditing = editingId === user.id
+              return (
+                <div className='flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/90 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs sm:flex-row sm:items-center sm:justify-between'>
+                  <div className='flex items-start gap-3.5 min-w-0 flex-1'>
+                    <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary font-bold text-sm uppercase'>
+                      {user.email.slice(0, 2)}
+                    </div>
+
+                    <div className='min-w-0 flex-1 space-y-1'>
+                      {isEditing ? (
+                        <div className='space-y-1.5'>
+                          <Input
+                            type='email'
+                            value={editEmail}
+                            onChange={e => setEditEmail(e.target.value)}
+                            disabled={loading}
+                            placeholder='user@example.com'
+                            className='rounded-xl text-xs h-8 max-w-sm'
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <div className='flex flex-wrap items-center gap-2'>
+                            <span className='font-bold text-sm text-foreground truncate'>
+                              {user.email}
+                            </span>
+                            <span className='inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.2 text-[0.68rem] font-bold text-emerald-600 dark:text-emerald-400'>
+                              <ShieldCheck className='h-3 w-3' />
+                              Admin
+                            </span>
+                          </div>
+
+                          <div className='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.72rem] text-muted-foreground'>
+                            <span>Terdaftar: {formatDateTime(user.created_at)}</span>
+                            <span>•</span>
+                            <span>Login terakhir: {formatDateTime(user.last_sign_in_at)}</span>
+                          </div>
+
+                          <div className='font-mono text-[0.68rem] text-muted-foreground/80 truncate'>
+                            ID: {user.id}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
 
-                  <div className='min-w-0 flex-1 space-y-1'>
+                  <div className='flex items-center gap-1.5 self-end sm:self-center shrink-0'>
                     {isEditing ? (
-                      <div className='space-y-1.5'>
-                        <Input
-                          type='email'
-                          value={editEmail}
-                          onChange={e => setEditEmail(e.target.value)}
+                      <>
+                        <Button
+                          size='sm'
+                          onClick={handleSaveEdit}
+                          disabled={loading || !editEmail.trim()}
+                          className='h-8 gap-1 rounded-xl text-xs font-semibold'
+                        >
+                          <Check className='h-3.5 w-3.5' />
+                          <span>Simpan</span>
+                        </Button>
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          onClick={handleCancelEdit}
                           disabled={loading}
-                          placeholder='user@example.com'
-                          className='rounded-xl text-xs h-8 max-w-sm'
-                        />
-                      </div>
+                          className='h-8 rounded-xl text-xs'
+                        >
+                          Batal
+                        </Button>
+                      </>
                     ) : (
                       <>
-                        <div className='flex flex-wrap items-center gap-2'>
-                          <span className='font-bold text-sm text-foreground truncate'>
-                            {user.email}
-                          </span>
-                          <span className='inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.2 text-[0.68rem] font-bold text-emerald-600 dark:text-emerald-400'>
-                            <ShieldCheck className='h-3 w-3' />
-                            Admin
-                          </span>
-                        </div>
-
-                        <div className='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.72rem] text-muted-foreground'>
-                          <span>Terdaftar: {formatDateTime(user.created_at)}</span>
-                          <span>•</span>
-                          <span>Login terakhir: {formatDateTime(user.last_sign_in_at)}</span>
-                        </div>
-
-                        <div className='font-mono text-[0.68rem] text-muted-foreground/80 truncate'>
-                          ID: {user.id}
-                        </div>
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => handleEdit(user)}
+                          disabled={loading}
+                          className='h-8 gap-1 rounded-xl text-xs font-medium'
+                        >
+                          <Pencil className='h-3.5 w-3.5' />
+                          <span>Edit</span>
+                        </Button>
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          onClick={() => handleDelete(user.id, user.email)}
+                          disabled={loading}
+                          className='h-8 w-8 p-0 rounded-xl text-red-500 hover:bg-red-500/10'
+                          title='Hapus pengguna'
+                        >
+                          <Trash2 className='h-3.5 w-3.5' />
+                        </Button>
                       </>
                     )}
                   </div>
                 </div>
-
-                <div className='flex items-center gap-1.5 self-end sm:self-center shrink-0'>
-                  {isEditing ? (
-                    <>
-                      <Button
-                        size='sm'
-                        onClick={handleSaveEdit}
-                        disabled={loading || !editEmail.trim()}
-                        className='h-8 gap-1 rounded-xl text-xs font-semibold'
-                      >
-                        <Check className='h-3.5 w-3.5' />
-                        <span>Simpan</span>
-                      </Button>
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        onClick={handleCancelEdit}
-                        disabled={loading}
-                        className='h-8 rounded-xl text-xs'
-                      >
-                        Batal
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button
-                        size='sm'
-                        variant='secondary'
-                        onClick={() => handleEdit(user)}
-                        disabled={loading}
-                        className='h-8 gap-1 rounded-xl text-xs font-medium'
-                      >
-                        <Pencil className='h-3.5 w-3.5' />
-                        <span>Edit</span>
-                      </Button>
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        onClick={() => handleDelete(user.id, user.email)}
-                        disabled={loading}
-                        className='h-8 w-8 p-0 rounded-xl text-red-500 hover:bg-red-500/10'
-                        title='Hapus pengguna'
-                      >
-                        <Trash2 className='h-3.5 w-3.5' />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )
-          })
+              )
+            }}
+          />
         )}
       </div>
     </div>

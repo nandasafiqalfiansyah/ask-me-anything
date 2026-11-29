@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import type { Metadata } from 'next'
 
 import { formatDate, getReadingTime } from '@/lib/utils'
+import { getSiteUrl, SITE_NAME } from '@/lib/site'
 import MDXContent from '@/components/mdx-content'
 import { getPosts, getPostBySlug, getPostViewCount } from '@/lib/posts'
 import { ArrowLeftIcon } from '@radix-ui/react-icons'
@@ -31,25 +31,36 @@ export async function generateMetadata({
   const post = await getPostBySlug(params.slug)
 
   if (!post) {
-    return { title: 'Post not found' }
+    return {
+      title: 'Artikel Tidak Ditemukan',
+      robots: { index: false, follow: false }
+    }
   }
 
-  const { title, summary, image } = post.metadata
+  const { title, summary, image, author, publishedAt } = post.metadata
+  const canonicalPath = `/posts/${params.slug}`
 
   return {
     title,
     description: summary,
+    authors: author ? [{ name: author }] : [{ name: SITE_NAME }],
+    alternates: {
+      canonical: canonicalPath
+    },
     openGraph: {
       title,
       description: summary,
       type: 'article',
-      ...(image && { images: [{ url: image }] })
+      url: canonicalPath,
+      ...(publishedAt ? { publishedTime: publishedAt } : {}),
+      ...(author ? { authors: [author] } : {}),
+      ...(image ? { images: [{ url: image, alt: title || SITE_NAME }] } : {})
     },
     twitter: {
-      card: image ? 'summary_large_image' : 'summary',
+      card: 'summary_large_image',
       title,
       description: summary,
-      ...(image && { images: [image] })
+      ...(image ? { images: [image] } : {})
     }
   }
 }
@@ -66,9 +77,68 @@ export default async function Post({ params }: { params: { slug: string } }) {
   const { title, summary, image, author, publishedAt } = metadata
   const initialViewCount = await getPostViewCount(slug)
   const readingTime = getReadingTime(content)
+  const siteUrl = getSiteUrl()
+  const postUrl = `${siteUrl}/posts/${slug}`
+
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BlogPosting',
+        headline: title,
+        description: summary || title,
+        url: postUrl,
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': postUrl
+        },
+        ...(image ? { image: [image] } : {}),
+        ...(publishedAt ? { datePublished: publishedAt, dateModified: publishedAt } : {}),
+        author: {
+          '@type': 'Person',
+          name: author || SITE_NAME
+        },
+        publisher: {
+          '@type': 'Person',
+          name: SITE_NAME,
+          url: siteUrl
+        }
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Beranda',
+            item: siteUrl
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Blog',
+            item: `${siteUrl}/posts`
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: title || slug,
+            item: postUrl
+          }
+        ]
+      }
+    ]
+  }
 
   return (
     <article className='pb-24 pt-32'>
+      <script
+        type='application/ld+json'
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(articleJsonLd).replace(/</g, '\\u003c')
+        }}
+      />
+
       {/* Back link */}
       <div className='mx-auto mb-8 w-full max-w-6xl px-4 sm:px-6'>
         <Link
@@ -108,9 +178,7 @@ export default async function Post({ params }: { params: { slug: string } }) {
       </header>
 
       {/* Banner — lebar sama dengan navbar */}
-      {image && (
-        <PostBannerImage src={image} alt={title || ''} />
-      )}
+      {image && <PostBannerImage src={image} alt={title || ''} />}
 
       {/* Article body */}
       <main className='mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6'>

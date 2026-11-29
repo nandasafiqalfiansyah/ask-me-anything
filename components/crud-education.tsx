@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import Image from 'next/image'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import DragDropImageUpload from '@/components/drag-drop-image-upload'
+import PaginationControls from '@/components/ui/pagination-controls'
 import {
   DndContext,
   closestCenter,
@@ -155,6 +156,22 @@ export default function CrudEducation() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+
+  const effectivePageSize = pageSize <= 0 ? Math.max(1, education.length) : pageSize
+  const totalPages = Math.max(1, Math.ceil(education.length / effectivePageSize))
+
+  useEffect(() => {
+    if (page > totalPages) setPage(1)
+  }, [page, totalPages])
+
+  const paginatedEducation = useMemo(() => {
+    if (pageSize <= 0) return education
+    const safePage = Math.min(page, totalPages)
+    const start = (safePage - 1) * pageSize
+    return education.slice(start, start + pageSize)
+  }, [education, page, pageSize, totalPages])
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -531,35 +548,49 @@ export default function CrudEducation() {
       </form>
 
       {/* List with Drag and Drop */}
-      <div className='space-y-2'>
+      <div className='space-y-3'>
         <h4 className='font-semibold'>Education List (Drag to reorder)</h4>
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={education.map(e => e.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            <div className='space-y-2'>
-              {education.map(edu => (
-                <SortableEducationItem
-                  key={edu.id}
-                  education={edu}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                  loading={loading}
-                />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-
-        {education.length === 0 && !loading && (
+        {education.length === 0 && !loading ? (
           <p className='py-4 text-center text-sm text-muted-foreground'>
             No education entries yet. Add one above!
           </p>
+        ) : (
+          <>
+            <div className='max-h-[480px] overflow-y-auto overscroll-contain rounded-2xl border border-border/50 bg-muted/15 p-2.5'>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={paginatedEducation.map(e => e.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className='space-y-2'>
+                    {paginatedEducation.map(edu => (
+                      <SortableEducationItem
+                        key={edu.id}
+                        education={edu}
+                        onEdit={handleEdit}
+                        onDelete={handleDelete}
+                        loading={loading}
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+              </DndContext>
+            </div>
+            <PaginationControls
+              currentPage={page}
+              totalItems={education.length}
+              pageSize={pageSize}
+              pageSizeOptions={[10, 20, 50]}
+              allowShowAll
+              itemLabel='pendidikan'
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+            />
+          </>
         )}
       </div>
     </div>
