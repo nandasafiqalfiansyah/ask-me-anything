@@ -1,10 +1,11 @@
 import type { MetadataRoute } from 'next'
 
-import { getPosts } from '@/lib/posts'
-import { getProjects } from '@/lib/projects'
+import { getPostsForSitemap } from '@/lib/posts'
+import { getProjectsForSitemap } from '@/lib/projects'
 import { getSiteUrl } from '@/lib/site'
 
-export const dynamic = 'force-dynamic'
+// Cache at the CDN/ISR layer for 5 minutes so Googlebot always gets a fast 200 OK
+export const revalidate = 300
 
 function toValidDate(value?: string | null): Date {
   if (!value) return new Date()
@@ -28,28 +29,29 @@ const staticRoutes: Array<{
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl()
   const [posts, projects] = await Promise.all([
-    getPosts().catch(() => []),
-    getProjects().catch(() => [])
+    getPostsForSitemap().catch(() => []),
+    getProjectsForSitemap().catch(() => [])
   ])
 
-  const now = new Date()
+  const latestPostDate =
+    posts.length > 0 ? toValidDate(posts[0]?.publishedAt) : new Date()
 
   const staticEntries: MetadataRoute.Sitemap = staticRoutes.map(route => ({
     url: `${siteUrl}${route.path}`,
-    lastModified: now,
+    lastModified: latestPostDate,
     changeFrequency: route.changeFrequency,
     priority: route.priority
   }))
 
   const postEntries: MetadataRoute.Sitemap = posts.map(post => ({
-    url: `${siteUrl}/posts/${post.slug}`,
+    url: `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
     lastModified: toValidDate(post.publishedAt),
     changeFrequency: 'weekly',
     priority: 0.8
   }))
 
   const projectEntries: MetadataRoute.Sitemap = projects.map(project => ({
-    url: `${siteUrl}/projects/${project.slug}`,
+    url: `${siteUrl}/projects/${encodeURIComponent(project.slug)}`,
     lastModified: toValidDate(project.publishedAt),
     changeFrequency: 'monthly',
     priority: 0.8

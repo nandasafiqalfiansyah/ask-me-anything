@@ -2,6 +2,8 @@ import { supabaseAdmin } from './supabaseAdmin'
 import { hasSupabaseServerConfig, listPostsFromDb, slugify } from './postsDb'
 import { PostMetadata } from './posts'
 import { getPostViewsMapStore } from './postViewsStore'
+import { getCommentCountsBySlugs } from './commentsDb'
+import { getPostLikesMapStore } from './postLikesStore'
 
 const DEVTO_API_ORIGIN = 'https://dev.to'
 
@@ -236,7 +238,12 @@ async function fetchJsonWithTimeout<T>(url: string): Promise<T> {
 
 async function getCurrentPostsMetadata(): Promise<PostMetadata[]> {
   const rows = await listPostsFromDb()
-  const viewsMap = await getPostViewsMapStore(rows.map(r => r.slug))
+  const slugs = rows.map(r => r.slug)
+  const [viewsMap, commentsMap, likesData] = await Promise.all([
+    getPostViewsMapStore(slugs),
+    getCommentCountsBySlugs(slugs),
+    getPostLikesMapStore(slugs)
+  ])
   return rows.map(post => ({
     title: post.title,
     summary: post.summary,
@@ -245,7 +252,9 @@ async function getCurrentPostsMetadata(): Promise<PostMetadata[]> {
     publishedAt: post.publishedAt,
     published: post.published,
     slug: post.slug,
-    viewCount: viewsMap[post.slug] ?? 0
+    viewCount: viewsMap[post.slug] ?? 0,
+    commentCount: commentsMap[post.slug] ?? 0,
+    likeCount: likesData.counts[post.slug] ?? 0
   }))
 }
 
@@ -389,6 +398,8 @@ async function runSyncInternal(options: {
           publishedAt: inserted.published_at,
           published: inserted.published,
           viewCount: 0,
+          commentCount: 0,
+          likeCount: 0,
           tags
         })
       }

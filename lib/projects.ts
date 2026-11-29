@@ -143,6 +143,45 @@ export async function getProjects(limit?: number): Promise<ProjectMetadata[]> {
   return getProjectsFromFiles(limit)
 }
 
+export async function getProjectsForSitemap(): Promise<
+  Array<{ slug: string; publishedAt?: string }>
+> {
+  if (isSupabaseAdminConfigured()) {
+    try {
+      const queryPromise = supabaseAdmin
+        .from('projects')
+        .select('slug, published_at')
+        .order('published_at', { ascending: false }) as unknown as Promise<{
+        data: Array<{ slug: string; published_at: string | null }> | null
+        error: unknown
+      }>
+
+      const timeoutPromise = new Promise<{ data: null; error: Error }>(
+        (_, reject) =>
+          setTimeout(
+            () => reject(new Error('Supabase sitemap projects query timed out')),
+            2500
+          )
+      )
+
+      const { data, error } = await Promise.race([queryPromise, timeoutPromise])
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return data.map(row => ({
+          slug: row.slug,
+          publishedAt: row.published_at ?? undefined
+        }))
+      }
+    } catch (error) {
+      console.error('Error fetching projects for sitemap:', error)
+    }
+  }
+
+  return getProjectsFromFiles().map(p => ({
+    slug: p.slug,
+    publishedAt: p.publishedAt
+  }))
+}
+
 export function getProjectMetadata(filepath: string): ProjectMetadata {
   const slug = filepath.replace(/\.mdx$/, '')
   const project = getProjectBySlugFromFiles(slug)

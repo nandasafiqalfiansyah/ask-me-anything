@@ -165,6 +165,53 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
   }))
 }
 
+export async function getPostsForSitemap(): Promise<PostMetadata[]> {
+  if (hasSupabaseServerConfig()) {
+    try {
+      const { supabaseAdmin } = await import('./supabaseAdmin')
+      const queryPromise = supabaseAdmin
+        .from('posts')
+        .select('slug, title, summary, image_url, author, published_at')
+        .eq('published', true)
+        .order('published_at', { ascending: false }) as unknown as Promise<{
+        data: Array<{
+          slug: string
+          title: string
+          summary: string | null
+          image_url: string | null
+          author: string | null
+          published_at: string
+        }> | null
+        error: unknown
+      }>
+
+      const timeoutPromise = new Promise<{ data: null; error: Error }>(
+        (_, reject) =>
+          setTimeout(
+            () => reject(new Error('Supabase sitemap posts query timed out')),
+            2500
+          )
+      )
+
+      const { data, error } = await Promise.race([queryPromise, timeoutPromise])
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return data.map(row => ({
+          slug: row.slug,
+          title: row.title,
+          summary: row.summary ?? '',
+          image: row.image_url ?? undefined,
+          author: row.author ?? 'Nanda Safiq Alfiansyah',
+          publishedAt: row.published_at
+        }))
+      }
+    } catch (error) {
+      console.error('Error fetching posts for sitemap:', error)
+    }
+  }
+
+  return getPostsFromFiles()
+}
+
 export function getPostMetadata(filepath: string): PostMetadata {
   const slug = filepath.replace(/\.mdx$/, '')
   const filePath = path.join(rootDirectory, filepath)

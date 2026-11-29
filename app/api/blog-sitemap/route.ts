@@ -1,5 +1,4 @@
-import { getPosts } from '@/lib/posts'
-import { SITE_NAME } from '@/lib/site'
+import { getPostsForSitemap } from '@/lib/posts'
 import {
   escapeXml,
   resolveFeedSiteUrl,
@@ -9,9 +8,22 @@ import {
 
 export const dynamic = 'force-dynamic'
 
+const XML_HEADERS = {
+  'Content-Type': 'application/xml; charset=utf-8',
+  'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600',
+  'X-Content-Type-Options': 'nosniff'
+}
+
+export async function HEAD() {
+  return new Response(null, {
+    status: 200,
+    headers: XML_HEADERS
+  })
+}
+
 export async function GET(request: Request) {
   const siteUrl = resolveFeedSiteUrl(request)
-  const posts = await getPosts().catch(() => [])
+  const posts = await getPostsForSitemap().catch(() => [])
 
   const latestDate =
     posts.length > 0 ? toValidDate(posts[0]?.publishedAt) : new Date()
@@ -29,9 +41,15 @@ export async function GET(request: Request) {
     .map(post => {
       const postUrl = `${siteUrl}/posts/${encodeURIComponent(post.slug)}`
       const lastmod = toValidDate(post.publishedAt).toISOString()
-      const title = post.title?.trim() || `Artikel ${SITE_NAME}`
-      const imageUrl =
-        toAbsoluteUrl(post.image, siteUrl) || `${siteUrl}/opengraph-image`
+      const imageUrl = toAbsoluteUrl(post.image, siteUrl)
+
+      const imageBlock = imageUrl
+        ? [
+            '    <image:image>',
+            `      <image:loc>${escapeXml(imageUrl)}</image:loc>`,
+            '    </image:image>'
+          ].join('\n')
+        : ''
 
       return [
         '  <url>',
@@ -39,12 +57,11 @@ export async function GET(request: Request) {
         `    <lastmod>${lastmod}</lastmod>`,
         '    <changefreq>weekly</changefreq>',
         '    <priority>0.8</priority>',
-        '    <image:image>',
-        `      <image:loc>${escapeXml(imageUrl)}</image:loc>`,
-        `      <image:title>${escapeXml(title)}</image:title>`,
-        '    </image:image>',
+        imageBlock,
         '  </url>'
-      ].join('\n')
+      ]
+        .filter(Boolean)
+        .join('\n')
     })
     .join('\n')
 
@@ -57,10 +74,6 @@ ${postEntries}
 
   return new Response(xml, {
     status: 200,
-    headers: {
-      'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=3600',
-      'X-Content-Type-Options': 'nosniff'
-    }
+    headers: XML_HEADERS
   })
 }

@@ -1,4 +1,4 @@
-import { getPosts } from '@/lib/posts'
+import { getPostsForSitemap } from '@/lib/posts'
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 import {
   escapeXml,
@@ -10,9 +10,22 @@ import {
 
 export const dynamic = 'force-dynamic'
 
+const ATOM_HEADERS = {
+  'Content-Type': 'application/atom+xml; charset=utf-8',
+  'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600',
+  'X-Content-Type-Options': 'nosniff'
+}
+
+export async function HEAD() {
+  return new Response(null, {
+    status: 200,
+    headers: ATOM_HEADERS
+  })
+}
+
 export async function GET(request: Request) {
   const siteUrl = resolveFeedSiteUrl(request)
-  const posts = await getPosts().catch(() => [])
+  const posts = await getPostsForSitemap().catch(() => [])
 
   const latestDate =
     posts.length > 0 ? toValidDate(posts[0]?.publishedAt) : new Date()
@@ -80,10 +93,6 @@ ${entriesXml}
 
   return new Response(xml, {
     status: 200,
-    headers: {
-      'Content-Type': 'application/atom+xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=900, stale-while-revalidate=3600',
-      'X-Content-Type-Options': 'nosniff'
-    }
+    headers: ATOM_HEADERS
   })
 }

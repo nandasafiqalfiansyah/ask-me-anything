@@ -36,7 +36,18 @@ export default function PostsPageClient({
         if (!res.ok || cancelled) return
         const data = await res.json()
         if (!cancelled && Array.isArray(data?.posts) && data.posts.length > 0) {
-          setPosts(data.posts)
+          setPosts(prev => {
+            const prevBySlug = new Map(prev.map(p => [p.slug, p]))
+            return (data.posts as PostMetadata[]).map(post => {
+              const existing = prevBySlug.get(post.slug)
+              return {
+                ...post,
+                viewCount: post.viewCount ?? existing?.viewCount ?? 0,
+                commentCount: post.commentCount ?? existing?.commentCount ?? 0,
+                likeCount: post.likeCount ?? existing?.likeCount ?? 0
+              }
+            })
+          })
         }
       } catch {
         // Silent fallback to already rendered posts
