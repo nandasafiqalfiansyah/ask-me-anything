@@ -1,11 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient'
 import { Button } from '@/components/ui/button'
 import { useLanguage } from '@/lib/language-context'
+import CertificateCard, {
+  type CertificateItem,
+  resolveCertificateAssets
+} from '@/components/certificate-card'
+import PdfCanvasViewer from '@/components/pdf-canvas-viewer'
 import {
   FileText,
   ExternalLink,
@@ -13,51 +18,27 @@ import {
   Copy,
   Check,
   Eye,
-  Maximize2,
-  Sparkles,
   ShieldCheck,
   Smartphone,
   ZoomIn,
   ZoomOut,
-  RotateCcw
+  RotateCcw,
+  X
 } from 'lucide-react'
 
-export type Certificate = {
-  id: number
-  title: string
-  company: string
-  issued_date: string
-  certificate_url: string | null
-  pdf_url: string | null
-  image_url?: string | null
-  credential_id?: string | null
-  description: string | null
-  sort_order: number
-}
+export type Certificate = CertificateItem
 
 export default function CertificateCatalog() {
   const { t, language } = useLanguage()
   const [certificates, setCertificates] = useState<Certificate[]>([])
   const [loading, setLoading] = useState<boolean>(true)
-  const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null)
+  const [selectedCertificate, setSelectedCertificate] =
+    useState<Certificate | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [groupByCompany, setGroupByCompany] = useState(true)
   const [previewTab, setPreviewTab] = useState<'visual' | 'pdf'>('visual')
-  const [isMobile, setIsMobile] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [zoomLevel, setZoomLevel] = useState(1)
-  const [siteOrigin, setSiteOrigin] = useState('')
-
-  // Handle client-side viewport and URL detection
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768)
-    }
-    checkMobile()
-    setSiteOrigin(window.location.origin)
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
 
   useEffect(() => {
     async function loadCertificates() {
@@ -83,295 +64,108 @@ export default function CertificateCatalog() {
     loadCertificates()
   }, [])
 
-  const resolveAssets = (cert: Certificate) => {
-    let credentialId = cert.credential_id || null
-    if (!credentialId && cert.certificate_url) {
-      try {
-        const url = new URL(cert.certificate_url)
-        if (url.hostname === 'www.dicoding.com' || url.hostname === 'dicoding.com') {
-          credentialId = url.pathname.match(/^\/certificates\/([a-z0-9]+)/i)?.[1] || null
-        }
-      } catch {}
+  // Lock background scroll & handle Escape key cleanly when modal is open
+  useEffect(() => {
+    if (!showModal) return
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowModal(false)
+        setSelectedCertificate(null)
+        setZoomLevel(1)
+      }
     }
-    return { imageUrl: cert.image_url || null, pdfUrl: cert.pdf_url || null, credentialId }
-  }
 
-  const openPreview = (cert: Certificate, tab: 'visual' | 'pdf' = 'visual') => {
-    setSelectedCertificate(cert)
-    setPreviewTab(tab)
-    setZoomLevel(1)
-    setShowModal(true)
-  }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [showModal])
 
-  const openCertificate = (cert: Certificate) => {
-    openPreview(cert, cert.image_url ? 'visual' : cert.pdf_url ? 'pdf' : 'visual')
-  }
+  const openPreview = useCallback(
+    (cert: Certificate, tab: 'visual' | 'pdf' = 'visual') => {
+      const assets = resolveCertificateAssets(cert)
+      const resolvedTab =
+        tab === 'visual' && !assets.imageUrl && assets.pdfUrl ? 'pdf' : tab
+      setSelectedCertificate(cert)
+      setPreviewTab(resolvedTab)
+      setZoomLevel(1)
+      setShowModal(true)
+    },
+    []
+  )
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setShowModal(false)
     setSelectedCertificate(null)
     setZoomLevel(1)
-  }
+  }, [])
 
-  const handleCopyId = (idText: string) => {
+  const handleCopyId = useCallback((idText: string) => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(idText)
       setCopiedId(idText)
       setTimeout(() => setCopiedId(null), 2500)
     }
-  }
+  }, [])
 
-  const groupedCertificates = certificates.reduce(
-    (acc, cert) => {
-      if (!acc[cert.company]) {
-        acc[cert.company] = []
+  const groupedCertificates = useMemo(() => {
+    return certificates.reduce(
+      (acc, cert) => {
+        if (!acc[cert.company]) {
+          acc[cert.company] = []
+        }
+        acc[cert.company].push(cert)
+        return acc
+      },
+      {} as Record<string, Certificate[]>
+    )
+  }, [certificates])
+
+  const formatCertDate = useCallback(
+    (dateStr: string) => {
+      const locale =
+        language === 'id' ? 'id-ID' : language === 'ja' ? 'ja-JP' : 'en-US'
+      try {
+        return new Date(dateStr).toLocaleDateString(locale, {
+          month: 'short',
+          year: 'numeric'
+        })
+      } catch {
+        return dateStr
       }
-      acc[cert.company].push(cert)
-      return acc
     },
-    {} as Record<string, Certificate[]>
+    [language]
   )
 
-  const getCertificateVisual = (cert: Certificate) => {
-    const companyLower = cert.company.toLowerCase()
-    const titleLower = cert.title.toLowerCase()
+  const verifyBadgeLabel = t('cert_verify_badge')
+  const viewLabel = t('cert_view')
 
-    if (
-      companyLower.includes('google') ||
-      titleLower.includes('bangkit') ||
-      titleLower.includes('cloud')
-    ) {
-      return {
-        logo: '/Google__G__logo.svg',
-        badgeText: 'Google Cloud & AI',
-        borderAccent: 'border-blue-500/30'
-      }
-    }
-    if (
-      companyLower.includes('aws') ||
-      companyLower.includes('amazon') ||
-      titleLower.includes('aws')
-    ) {
-      return {
-        logo: null,
-        badgeText: 'AWS Cloud',
-        borderAccent: 'border-amber-500/30'
-      }
-    }
-    if (companyLower.includes('dicoding') || titleLower.includes('dicoding')) {
-      return {
-        logo: null,
-        badgeText: 'Dicoding Academy',
-        borderAccent: 'border-sky-500/30'
-      }
-    }
-    if (
-      companyLower.includes('deeplearning') ||
-      titleLower.includes('deeplearning')
-    ) {
-      return {
-        logo: null,
-        badgeText: 'DeepLearning.AI',
-        borderAccent: 'border-orange-500/30'
-      }
-    }
-    return {
-      logo: null,
-      badgeText: cert.company,
-      borderAccent: 'border-primary/30'
-    }
-  }
-
-  const formatCertDate = (dateStr: string) => {
-    const locale = language === 'id' ? 'id-ID' : language === 'ja' ? 'ja-JP' : 'en-US'
-    try {
-      return new Date(dateStr).toLocaleDateString(locale, {
-        month: 'short',
-        year: 'numeric'
-      })
-    } catch {
-      return dateStr
-    }
-  }
-
-  const CertificateCard = ({ cert }: { cert: Certificate }) => {
-    const visual = getCertificateVisual(cert)
-    const { imageUrl, pdfUrl, credentialId } = resolveAssets(cert)
-    const [imageFailed, setImageFailed] = useState(false)
-    const openCardCertificate = () => {
-      openPreview(cert, imageUrl && !imageFailed ? 'visual' : pdfUrl ? 'pdf' : 'visual')
-    }
-
-    return (
-      <div className='group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/70 bg-card/80 shadow-2xs backdrop-blur-xs transition-all duration-300 hover:border-foreground/30 hover:bg-card hover:shadow-md'>
-        {/* Certificate Image Preview Header */}
-        <div
-          className='relative h-48 w-full overflow-hidden border-b border-border/60 bg-muted/40 cursor-pointer sm:h-52'
-          onClick={openCardCertificate}
-        >
-          {imageUrl && !imageFailed ? (
-            <div className='relative h-full w-full'>
-              {/* Actual Certificate Document Image Preview */}
-              <Image
-                src={imageUrl}
-                alt={`${cert.title} certificate document preview`}
-                fill
-                unoptimized
-                onError={() => setImageFailed(true)}
-                className='object-cover object-top transition-transform duration-500 group-hover:scale-105'
-              />
-              <div className='absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent opacity-80 transition-opacity group-hover:opacity-60' />
-            </div>
-          ) : pdfUrl ? (
-            <iframe
-              title={`${cert.title} certificate PDF preview`}
-              src={`${pdfUrl}#toolbar=0&navpanes=0&scrollbar=0`}
-              className='pointer-events-none h-full w-full border-0 bg-white'
-              tabIndex={-1}
-            />
-          ) : (
-            <div className='flex h-full w-full items-center justify-center p-6 bg-muted'>
-              <ShieldCheck className='h-12 w-12 text-primary/70' />
-            </div>
-          )}
-
-          <div className='pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/70 to-transparent' />
-
-          {/* Top Floating Badges */}
-          <div className='absolute left-3 right-3 top-3 flex items-center justify-between pointer-events-none'>
-            <span className='inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[0.68rem] font-semibold text-foreground shadow-xs backdrop-blur-md'>
-              <ShieldCheck className='h-3 w-3 text-emerald-500' />
-              <span>{visual.badgeText}</span>
-            </span>
-
-            {cert.certificate_url && (
-              <span className='rounded-full bg-primary/90 px-2 py-0.5 text-[0.65rem] font-semibold text-primary-foreground shadow-xs backdrop-blur-md'>
-                {t('cert_verify_badge')}
-              </span>
-            )}
-          </div>
-
-          {/* Quick Hover/Touch Action Overlay */}
-          <div className='absolute inset-0 flex items-center justify-center gap-2 bg-background/40 opacity-0 backdrop-blur-[2px] transition-opacity duration-300 group-hover:opacity-100'>
-            <button
-              onClick={e => {
-                e.stopPropagation()
-                openCardCertificate()
-              }}
-              className='inline-flex items-center gap-1.5 rounded-xl bg-foreground px-3 py-1.5 text-xs font-medium text-background shadow-lg transition-transform active:scale-95'
-            >
-              <Eye className='h-3.5 w-3.5' />
-              <span>{t('cert_view')}</span>
-            </button>
-
-            {pdfUrl && (
-              <button
-                onClick={e => {
-                  e.stopPropagation()
-                  openPreview(cert, 'pdf')
-                }}
-                className='inline-flex items-center gap-1.5 rounded-xl border border-border bg-background/95 px-3 py-1.5 text-xs font-medium text-foreground shadow-lg transition-transform active:scale-95'
-              >
-                <FileText className='h-3.5 w-3.5 text-red-500' />
-                <span>PDF</span>
-              </button>
-            )}
-          </div>
-
-          {/* Bottom Overlay Label */}
-          <div className='absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[0.7rem] text-white/95 drop-shadow-sm pointer-events-none'>
-            {credentialId && <span className='truncate font-mono font-medium'>ID: {credentialId}</span>}
-            <span className='font-sans text-[0.68rem] bg-black/40 px-1.5 py-0.5 rounded'>
-              {formatCertDate(cert.issued_date)}
-            </span>
-          </div>
-        </div>
-
-        {/* Card Body */}
-        <div className='flex flex-1 flex-col justify-between p-4 sm:p-5'>
-          <div>
-            <div className='flex items-start justify-between gap-2'>
-              <span className='rounded-md border border-border/60 bg-muted/60 px-2 py-0.5 text-[0.68rem] font-medium text-muted-foreground'>
-                {cert.company}
-              </span>
-            </div>
-
-            <h3
-              onClick={openCardCertificate}
-              className='mt-2.5 font-serif text-base font-bold tracking-tight text-foreground transition-colors group-hover:text-primary cursor-pointer line-clamp-2'
-            >
-              {cert.title}
-            </h3>
-
-            {cert.description && (
-              <p className='mt-2 text-xs text-muted-foreground line-clamp-2 leading-relaxed'>
-                {cert.description}
-              </p>
-            )}
-          </div>
-
-          {/* Card Footer Actions */}
-          <div className='mt-4 flex items-center justify-between border-t border-border/50 pt-3 text-[0.75rem]'>
-            <button
-              onClick={() => openCertificate(cert)}
-              className='inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-primary'
-            >
-              <Eye className='h-3.5 w-3.5' />
-              <span>{t('cert_view')}</span>
-            </button>
-
-            <div className='flex items-center gap-2'>
-              {pdfUrl && (
-                <button
-                  onClick={() => openPreview(cert, 'pdf')}
-                  className='inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2 py-1 text-[0.7rem] font-medium text-foreground transition-colors hover:bg-muted'
-                  title='Lihat / Buka PDF di HP & Desktop'
-                >
-                  <FileText className='h-3 w-3 text-red-500' />
-                  <span>PDF</span>
-                </button>
-              )}
-
-              {cert.certificate_url && (
-                <a
-                  href={cert.certificate_url}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  className='inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/50 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-foreground'
-                >
-                  <span>Verifikasi penerbit</span>
-                  <ExternalLink className='h-3 w-3' />
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  // Generate public absolute PDF URL for mobile viewers
-  const activeAssets = selectedCertificate ? resolveAssets(selectedCertificate) : null
-  const absolutePdfUrl =
-    activeAssets?.pdfUrl && siteOrigin
-      ? activeAssets.pdfUrl.startsWith('http')
-        ? activeAssets.pdfUrl
-        : `${siteOrigin}${activeAssets.pdfUrl}`
-      : activeAssets?.pdfUrl || ''
+  const activeAssets = selectedCertificate
+    ? resolveCertificateAssets(selectedCertificate)
+    : null
+  const hasBothViews = Boolean(activeAssets?.imageUrl && activeAssets?.pdfUrl)
+  const downloadFileName = selectedCertificate
+    ? `${selectedCertificate.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'certificate'}.pdf`
+    : 'certificate.pdf'
 
   return (
-    <section className='pb-24 pt-36 sm:pt-40'>
+    <section className='pb-24 pt-32 sm:pt-40'>
       <div className='mx-auto w-full max-w-6xl px-4 sm:px-6'>
         {/* Header */}
         <div className='mb-10'>
           <h1 className='font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl'>
             {t('cert_catalog_title')}
           </h1>
-          <p className='mt-2 text-sm text-muted-foreground leading-relaxed'>
+          <p className='mt-2 text-sm leading-relaxed text-muted-foreground'>
             {t('cert_catalog_sub')}
           </p>
 
-          {/* Toggle View and Feature Pill */}
+          {/* Toggle View and Mobile Indicator */}
           <div className='mt-6 flex flex-wrap items-center justify-between gap-3'>
             <div className='flex items-center gap-3'>
               <span className='text-xs font-medium text-muted-foreground'>
@@ -380,15 +174,17 @@ export default function CertificateCatalog() {
               <Button
                 variant={groupByCompany ? 'default' : 'outline'}
                 size='sm'
-                className='h-8 text-xs rounded-xl'
-                onClick={() => setGroupByCompany(!groupByCompany)}
+                className='h-8 rounded-xl text-xs'
+                onClick={() => setGroupByCompany(prev => !prev)}
               >
-                {groupByCompany ? t('cert_grouped_company') : t('cert_list_all')}
+                {groupByCompany
+                  ? t('cert_grouped_company')
+                  : t('cert_list_all')}
               </Button>
             </div>
 
             <div className='inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-3 py-1 text-[0.72rem] text-muted-foreground shadow-2xs'>
-              <Smartphone className='h-3.5 w-3.5 text-primary' />
+              <Smartphone className='h-3.5 w-3.5 shrink-0 text-primary' />
               <span>{t('cert_mobile_pdf_tip')}</span>
             </div>
           </div>
@@ -398,13 +194,14 @@ export default function CertificateCatalog() {
         {loading ? (
           <div className='flex min-h-[400px] items-center justify-center'>
             <div className='text-center'>
-              <div className='mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent'></div>
-              <p className='text-xs text-muted-foreground'>{t('cert_loading')}</p>
+              <div className='mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent' />
+              <p className='text-xs text-muted-foreground'>
+                {t('cert_loading')}
+              </p>
             </div>
           </div>
         ) : certificates.length > 0 ? (
           groupByCompany ? (
-            // Grouped View
             <div className='space-y-12'>
               {Object.entries(groupedCertificates).map(([company, certs]) => (
                 <div key={company}>
@@ -418,34 +215,49 @@ export default function CertificateCatalog() {
                   </div>
                   <div className='grid gap-6 sm:grid-cols-2'>
                     {certs.map(cert => (
-                      <CertificateCard key={cert.id} cert={cert} />
+                      <CertificateCard
+                        key={cert.id}
+                        cert={cert}
+                        formattedDate={formatCertDate(cert.issued_date)}
+                        verifyBadgeLabel={verifyBadgeLabel}
+                        viewLabel={viewLabel}
+                        onOpenPreview={openPreview}
+                      />
                     ))}
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            // All Certificates View
             <div className='grid gap-6 sm:grid-cols-2'>
               {certificates.map(cert => (
-                <CertificateCard key={cert.id} cert={cert} />
+                <CertificateCard
+                  key={cert.id}
+                  cert={cert}
+                  formattedDate={formatCertDate(cert.issued_date)}
+                  verifyBadgeLabel={verifyBadgeLabel}
+                  viewLabel={viewLabel}
+                  onOpenPreview={openPreview}
+                />
               ))}
             </div>
           )
         ) : (
           <div className='flex min-h-[300px] items-center justify-center rounded-2xl border border-dashed border-border p-8'>
             <div className='text-center'>
-              <p className='text-sm text-muted-foreground'>{t('cert_no_found')}</p>
+              <p className='text-sm text-muted-foreground'>
+                {t('cert_no_found')}
+              </p>
             </div>
           </div>
         )}
       </div>
 
-      {/* Enhanced Modal for Certificate Preview (Optimized for Mobile & Desktop) */}
+      {/* On-Demand Certificate Preview Modal (Zero-iframe Mobile & Desktop Canvas Viewer) */}
       <AnimatePresence>
         {showModal && selectedCertificate && activeAssets && (
           <div
-            className='fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4 backdrop-blur-sm'
+            className='fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 backdrop-blur-sm sm:p-4'
             onClick={closeModal}
           >
             <motion.div
@@ -453,65 +265,84 @@ export default function CertificateCatalog() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: 0.2 }}
-              className='relative flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border/80 bg-background shadow-2xl'
+              className='relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border/80 bg-background shadow-2xl'
               onClick={e => e.stopPropagation()}
             >
               {/* Modal Top Bar */}
-              <div className='flex items-center justify-between border-b border-border/70 px-4 py-3 sm:px-6 bg-card/60 backdrop-blur-md'>
-                {/* Tabs Switcher: Image View vs PDF Document */}
-                <div className='flex items-center gap-1 rounded-xl bg-muted/70 p-1 border border-border/60'>
-                  <button
-                    onClick={() => {
-                      setPreviewTab('visual')
-                      setZoomLevel(1)
-                    }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                      previewTab === 'visual'
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <Eye className='h-3.5 w-3.5' />
-                    <span>{t('cert_tab_visual')}</span>
-                  </button>
+              <div className='flex shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-card/60 px-3 py-3 backdrop-blur-md sm:px-6'>
+                {hasBothViews ? (
+                  <div className='flex items-center gap-1 rounded-xl border border-border/60 bg-muted/70 p-1'>
+                    <button
+                      type='button'
+                      onClick={() => {
+                        setPreviewTab('visual')
+                        setZoomLevel(1)
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 ${
+                        previewTab === 'visual'
+                          ? 'bg-background text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <Eye className='h-3.5 w-3.5' />
+                      <span>{t('cert_tab_visual')}</span>
+                    </button>
 
-                  <button
-                    onClick={() => setPreviewTab('pdf')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                      previewTab === 'pdf'
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <FileText className='h-3.5 w-3.5 text-red-500' />
-                    <span>{t('cert_tab_pdf')}</span>
-                  </button>
-                </div>
+                    <button
+                      type='button'
+                      onClick={() => setPreviewTab('pdf')}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 ${
+                        previewTab === 'pdf'
+                          ? 'bg-background text-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <FileText className='h-3.5 w-3.5 text-red-500' />
+                      <span>{t('cert_tab_pdf')}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className='inline-flex items-center gap-2 text-xs font-semibold text-foreground'>
+                    <FileText className='h-4 w-4 text-red-500' />
+                    <span className='truncate'>
+                      {activeAssets.pdfUrl
+                        ? t('cert_tab_pdf')
+                        : t('cert_tab_visual')}
+                    </span>
+                  </div>
+                )}
 
-                {/* Right controls: Zoom & Close */}
+                {/* Right controls: Zoom (for visual image tab) & Close */}
                 <div className='flex items-center gap-2'>
-                  {previewTab === 'visual' && (
-                    <div className='hidden sm:flex items-center gap-1 border-r border-border/60 pr-2 mr-1 text-xs'>
+                  {previewTab === 'visual' && activeAssets.imageUrl && (
+                    <div className='mr-1 hidden items-center gap-1 border-r border-border/60 pr-2 text-xs sm:flex'>
                       <button
-                        onClick={() => setZoomLevel(prev => Math.max(0.75, prev - 0.25))}
-                        className='rounded p-1 hover:bg-muted text-muted-foreground hover:text-foreground'
+                        type='button'
+                        onClick={() =>
+                          setZoomLevel(prev => Math.max(0.75, prev - 0.25))
+                        }
+                        className='rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
                         title='Zoom out'
                       >
                         <ZoomOut className='h-4 w-4' />
                       </button>
-                      <span className='font-mono text-[0.7rem] px-1 text-muted-foreground'>
+                      <span className='px-1 font-mono text-[0.7rem] text-muted-foreground'>
                         {Math.round(zoomLevel * 100)}%
                       </span>
                       <button
-                        onClick={() => setZoomLevel(prev => Math.min(2, prev + 0.25))}
-                        className='rounded p-1 hover:bg-muted text-muted-foreground hover:text-foreground'
+                        type='button'
+                        onClick={() =>
+                          setZoomLevel(prev => Math.min(2, prev + 0.25))
+                        }
+                        className='rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
                         title='Zoom in'
                       >
                         <ZoomIn className='h-4 w-4' />
                       </button>
                       <button
+                        type='button'
                         onClick={() => setZoomLevel(1)}
-                        className='rounded p-1 hover:bg-muted text-muted-foreground hover:text-foreground'
+                        className='rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground'
                         title='Reset zoom'
                       >
                         <RotateCcw className='h-3.5 w-3.5' />
@@ -520,36 +351,24 @@ export default function CertificateCatalog() {
                   )}
 
                   <button
+                    type='button'
                     className='rounded-full bg-muted/80 p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
                     onClick={closeModal}
-                    aria-label='Close modal'
+                    aria-label='Tutup pratinjau'
                   >
-                    <svg
-                      xmlns='http://www.w3.org/2000/svg'
-                      className='h-5 w-5'
-                      fill='none'
-                      viewBox='0 0 24 24'
-                      stroke='currentColor'
-                    >
-                      <path
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                        strokeWidth={2}
-                        d='M6 18L18 6M6 6l12 12'
-                      />
-                    </svg>
+                    <X className='h-4 w-4 sm:h-5 sm:w-5' />
                   </button>
                 </div>
               </div>
 
               {/* Modal Main Scrollable Content */}
-              <div className='max-h-[82vh] overflow-y-auto'>
-                {/* 1. VISUAL CERTIFICATE VIEW (Crisp Vector SVG, Always 100% Reliable on Mobile & Desktop) */}
+              <div className='flex-1 overflow-y-auto overscroll-contain'>
+                {/* 1. VISUAL IMAGE VIEW */}
                 {previewTab === 'visual' && (
-                  <div className='relative flex min-h-[340px] sm:min-h-[460px] items-center justify-center overflow-hidden bg-muted/30 p-3 sm:p-6'>
+                  <div className='relative flex min-h-[280px] items-center justify-center overflow-auto bg-muted/30 p-3 sm:min-h-[420px] sm:p-6'>
                     {activeAssets.imageUrl ? (
                       <div
-                        className='relative w-full max-w-3xl overflow-hidden rounded-xl border border-border/80 bg-card shadow-lg transition-transform duration-200'
+                        className='relative w-full max-w-3xl origin-center overflow-hidden rounded-xl border border-border/80 bg-card shadow-lg transition-transform duration-200'
                         style={{ transform: `scale(${zoomLevel})` }}
                       >
                         <Image
@@ -557,143 +376,53 @@ export default function CertificateCatalog() {
                           alt={selectedCertificate.title}
                           width={1000}
                           height={680}
-                          unoptimized
+                          sizes='(max-width: 768px) 95vw, 768px'
+                          referrerPolicy='no-referrer'
                           priority
                           className='h-auto w-full object-contain'
                         />
                       </div>
                     ) : (
                       <div className='flex flex-col items-center justify-center p-12 text-center text-muted-foreground'>
-                        <ShieldCheck className='h-12 w-12 mb-3 text-primary/60' />
+                        <ShieldCheck className='mb-3 h-12 w-12 text-primary/60' />
                         <p className='text-sm'>{t('cert_no_preview')}</p>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* 2. PDF DOCUMENT VIEW (Full Mobile & Desktop Support) */}
-                {previewTab === 'pdf' && (
-                  <div className='relative flex flex-col bg-muted/20'>
-                    {/* Mobile Friendly Dedicated PDF Action Bar */}
-                    <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-card/90 px-4 py-3 sm:px-6'>
-                      <div className='flex items-center gap-2'>
-                        <span className='flex h-8 w-8 items-center justify-center rounded-lg bg-red-500/10 text-red-500'>
-                          <FileText className='h-4 w-4' />
-                        </span>
-                        <div>
-                          <div className='text-xs font-semibold text-foreground'>
-                            Dokumen Sertifikat (.pdf)
-                          </div>
-                          <div className='text-[0.68rem] text-muted-foreground'>
-                            {isMobile ? 'Kompatibel dengan iOS Safari & Android' : 'Tersedia pratinjau interaktif'}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className='flex items-center gap-2 flex-wrap'>
-                        {/* Direct Fullscreen Link (Native Mobile PDF Engine) */}
-                        {activeAssets.pdfUrl && (
-                          <Button asChild size='sm' variant='outline' className='h-8 text-xs gap-1.5 rounded-xl'>
-                            <a
-                              href={activeAssets.pdfUrl}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                            >
-                              <Maximize2 className='h-3.5 w-3.5' />
-                              <span>{t('cert_open_fullscreen_pdf')}</span>
-                            </a>
-                          </Button>
-                        )}
-
-                        {/* Download PDF Button */}
-                        {activeAssets.pdfUrl && (
-                          <Button asChild size='sm' variant='default' className='h-8 text-xs gap-1.5 rounded-xl'>
-                            <a
-                              href={activeAssets.pdfUrl}
-                              download={`${selectedCertificate.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}.pdf`}
-                            >
-                              <Download className='h-3.5 w-3.5' />
-                              <span>{t('cert_download_pdf')}</span>
-                            </a>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* PDF Viewer Body */}
-                    <div className='relative min-h-[420px] sm:min-h-[540px] w-full bg-muted/40'>
-                      {isMobile ? (
-                        /* Mobile Viewport: Display the high-resolution certificate visual + direct mobile PDF actions */
-                        <div className='flex flex-col items-center p-4'>
-                          <div className='mb-4 w-full rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 text-xs text-foreground'>
-                            <p className='font-semibold text-blue-600 dark:text-blue-400'>
-                              📱 Pratinjau Dokumen PDF di Perangkat Mobile
-                            </p>
-                            <p className='mt-1 text-[0.7rem] text-muted-foreground leading-relaxed'>
-                              Browser mobile menjalankan mesin pembaca PDF internal. Anda dapat melihat tampilan sertifikat beresolusi tinggi di bawah ini atau menekan tombol di atas untuk membuka PDF layar penuh.
-                            </p>
-                          </div>
-
-                          {/* Fallback Google Docs Embed for Mobile if available */}
-                          {absolutePdfUrl && absolutePdfUrl.startsWith('http') && (
-                            <div className='mb-4 w-full h-[380px] rounded-xl overflow-hidden border border-border/70 bg-card shadow-xs'>
-                              <iframe
-                                title={`${selectedCertificate.title} Mobile PDF`}
-                                src={`https://docs.google.com/viewer?url=${encodeURIComponent(absolutePdfUrl)}&embedded=true`}
-                                className='h-full w-full border-none'
-                              />
-                            </div>
-                          )}
-
-                          {/* Crisp Certificate Document Visual as reliable mobile preview */}
-                          {activeAssets.imageUrl && (
-                            <div className='w-full overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm'>
-                              <Image
-                                src={activeAssets.imageUrl}
-                                alt={selectedCertificate.title}
-                                width={1000}
-                                height={680}
-                                unoptimized
-                                className='h-auto w-full object-contain'
-                              />
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        /* Desktop Viewport: Interactive Inline PDF Viewer */
-                        <iframe
-                          title={`${selectedCertificate.title} PDF Document`}
-                          src={`${activeAssets.pdfUrl}#toolbar=1&navpanes=0`}
-                          className='h-[65vh] w-full border-none'
-                        />
-                      )}
-                    </div>
-                  </div>
+                {/* 2. ON-DEMAND PDF.JS CANVAS VIEWER (Mobile & Desktop) */}
+                {previewTab === 'pdf' && activeAssets.pdfUrl && (
+                  <PdfCanvasViewer
+                    pdfUrl={activeAssets.pdfUrl}
+                    title={selectedCertificate.title}
+                    downloadFileName={downloadFileName}
+                  />
                 )}
 
                 {/* Certificate Details & Verification Metadata */}
-                <div className='space-y-4 p-5 sm:p-6'>
-                  <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'>
+                <div className='space-y-4 p-4 sm:p-6'>
+                  <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                     <div>
                       <span className='rounded-md border border-border/60 bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'>
                         {selectedCertificate.company}
                       </span>
-                      <h2 className='mt-2 font-serif text-xl sm:text-2xl font-bold tracking-tight text-foreground'>
+                      <h2 className='mt-2 font-serif text-lg font-bold tracking-tight text-foreground sm:text-2xl'>
                         {selectedCertificate.title}
                       </h2>
                     </div>
 
-                    {/* Copy Credential ID Badge */}
                     {activeAssets.credentialId && (
                       <div className='flex items-center gap-2 self-start sm:self-auto'>
                         <button
+                          type='button'
                           onClick={() => handleCopyId(activeAssets.credentialId!)}
-                          className='inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card/90 px-3 py-1.5 text-xs font-mono text-foreground shadow-2xs hover:bg-muted transition-colors active:scale-95'
+                          className='inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card/90 px-3 py-1.5 font-mono text-xs text-foreground shadow-2xs transition-colors hover:bg-muted active:scale-95'
                         >
                           {copiedId === activeAssets.credentialId ? (
                             <>
                               <Check className='h-3.5 w-3.5 text-emerald-500' />
-                              <span className='text-emerald-600 dark:text-emerald-400 font-semibold'>
+                              <span className='font-semibold text-emerald-600 dark:text-emerald-400'>
                                 {t('cert_id_copied')}
                               </span>
                             </>
@@ -708,24 +437,32 @@ export default function CertificateCatalog() {
                     )}
                   </div>
 
-                  <div className='flex flex-wrap gap-4 text-xs text-muted-foreground'>
+                  <div className='flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground'>
                     <div>
-                      <span className='font-medium text-foreground'>{t('cert_issued')}:</span>{' '}
+                      <span className='font-medium text-foreground'>
+                        {t('cert_issued')}:
+                      </span>{' '}
                       {formatCertDate(selectedCertificate.issued_date)}
                     </div>
                     <div>
-                      <span className='font-medium text-foreground'>Penerima:</span>{' '}
+                      <span className='font-medium text-foreground'>
+                        Penerima:
+                      </span>{' '}
                       Nanda Safiq Alfiansyah
                     </div>
-                    <div className='inline-flex items-center gap-1 text-muted-foreground font-medium'>
+                    <div className='inline-flex items-center gap-1 font-medium text-muted-foreground'>
                       <ShieldCheck className='h-3.5 w-3.5' />
-                      <span>{selectedCertificate.certificate_url ? t('cert_verify_link_available') : t('cert_verify_link_missing')}</span>
+                      <span>
+                        {selectedCertificate.certificate_url
+                          ? t('cert_verify_link_available')
+                          : t('cert_verify_link_missing')}
+                      </span>
                     </div>
                   </div>
 
                   {selectedCertificate.description && (
                     <div className='rounded-xl border border-border/50 bg-muted/30 p-3.5 text-xs leading-relaxed text-muted-foreground sm:text-sm'>
-                      <h3 className='mb-1 font-semibold text-foreground text-xs uppercase tracking-wider font-mono'>
+                      <h3 className='mb-1 font-mono text-xs font-semibold uppercase tracking-wider text-foreground'>
                         {t('cert_description')}
                       </h3>
                       <p>{selectedCertificate.description}</p>
@@ -733,9 +470,13 @@ export default function CertificateCatalog() {
                   )}
 
                   {/* Primary Action Buttons */}
-                  <div className='flex flex-wrap gap-3 border-t border-border/60 pt-4'>
+                  <div className='flex flex-wrap gap-2.5 border-t border-border/60 pt-4'>
                     {selectedCertificate.certificate_url && (
-                      <Button asChild variant='default' className='h-9 text-xs rounded-xl gap-1.5'>
+                      <Button
+                        asChild
+                        variant='default'
+                        className='h-9 gap-1.5 rounded-xl text-xs'
+                      >
                         <a
                           href={selectedCertificate.certificate_url}
                           target='_blank'
@@ -748,10 +489,14 @@ export default function CertificateCatalog() {
                     )}
 
                     {activeAssets.pdfUrl && (
-                      <Button asChild variant='secondary' className='h-9 text-xs rounded-xl gap-1.5'>
+                      <Button
+                        asChild
+                        variant='secondary'
+                        className='h-9 gap-1.5 rounded-xl text-xs'
+                      >
                         <a
                           href={activeAssets.pdfUrl}
-                          download={`${selectedCertificate.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}.pdf`}
+                          download={downloadFileName}
                         >
                           <Download className='h-3.5 w-3.5' />
                           <span>{t('cert_download_pdf')}</span>
@@ -759,13 +504,16 @@ export default function CertificateCatalog() {
                       </Button>
                     )}
 
-                    {activeAssets.pdfUrl && (
+                    {hasBothViews && (
                       <Button
+                        type='button'
                         variant='outline'
-                        className='h-9 text-xs rounded-xl gap-1.5'
-                        onClick={() => {
-                          setPreviewTab(previewTab === 'visual' ? 'pdf' : 'visual')
-                        }}
+                        className='h-9 gap-1.5 rounded-xl text-xs'
+                        onClick={() =>
+                          setPreviewTab(prev =>
+                            prev === 'visual' ? 'pdf' : 'visual'
+                          )
+                        }
                       >
                         {previewTab === 'visual' ? (
                           <>

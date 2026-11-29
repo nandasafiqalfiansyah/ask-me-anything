@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import DragDropPdfUpload from '@/components/drag-drop-pdf-upload'
+import { renderPdfFileToThumbnailBlob } from '@/lib/pdf-renderer'
 import {
   DndContext,
   closestCenter,
@@ -31,6 +32,7 @@ type Certificate = {
   issued_date: string
   certificate_url: string | null
   credential_id: string | null
+  image_url?: string | null
   pdf_url: string | null
   description: string | null
   sort_order: number
@@ -42,6 +44,7 @@ type CertificateFormData = {
   issued_date: string
   certificate_url: string
   credential_id: string
+  image_url: string
   pdf_url: string
   description: string
 }
@@ -52,6 +55,7 @@ const initialFormData: CertificateFormData = {
   issued_date: '',
   certificate_url: '',
   credential_id: '',
+  image_url: '',
   pdf_url: '',
   description: ''
 }
@@ -290,6 +294,36 @@ export default function CrudCertificates() {
     return publicUrl
   }
 
+  const uploadPdfThumbnail = async (file: File): Promise<string | null> => {
+    try {
+      const rendered = await renderPdfFileToThumbnailBlob(file, 900)
+      if (!rendered) return null
+
+      const thumbName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${rendered.ext}`
+      const thumbPath = `certificates/${thumbName}`
+
+      const { error: thumbError } = await supabase.storage
+        .from('certificate-images')
+        .upload(thumbPath, rendered.blob, {
+          contentType: rendered.mimeType,
+          upsert: false
+        })
+
+      if (thumbError) {
+        console.warn('Thumbnail upload skipped:', thumbError.message)
+        return null
+      }
+
+      const {
+        data: { publicUrl }
+      } = supabase.storage.from('certificate-images').getPublicUrl(thumbPath)
+
+      return publicUrl
+    } catch {
+      return null
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formData.title.trim() || !formData.company.trim()) return
@@ -298,14 +332,21 @@ export default function CrudCertificates() {
     setError(null)
 
     let pdfUrl = formData.pdf_url.trim()
+    let imageUrl: string | null = formData.image_url.trim() || null
 
     if (pdfFile) {
-      const uploadedPdfUrl = await uploadPDF(pdfFile)
+      const [uploadedPdfUrl, uploadedThumbUrl] = await Promise.all([
+        uploadPDF(pdfFile),
+        uploadPdfThumbnail(pdfFile)
+      ])
       if (!uploadedPdfUrl) {
         setLoading(false)
         return
       }
       pdfUrl = uploadedPdfUrl
+      if (uploadedThumbUrl) {
+        imageUrl = uploadedThumbUrl
+      }
     }
 
     if (!pdfUrl) {
@@ -320,7 +361,7 @@ export default function CrudCertificates() {
       issued_date: formData.issued_date,
       certificate_url: formData.certificate_url.trim() || null,
       credential_id: formData.credential_id.trim() || null,
-      image_url: null,
+      image_url: imageUrl,
       pdf_url: pdfUrl,
       description: formData.description.trim() || null
     }
@@ -370,6 +411,7 @@ export default function CrudCertificates() {
       issued_date: cert.issued_date,
       certificate_url: cert.certificate_url || '',
       credential_id: cert.credential_id || '',
+      image_url: cert.image_url || '',
       pdf_url: cert.pdf_url || '',
       description: cert.description || ''
     })
