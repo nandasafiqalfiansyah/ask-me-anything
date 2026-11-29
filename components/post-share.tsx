@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Heart } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface PostShareProps {
@@ -8,8 +9,83 @@ interface PostShareProps {
   slug: string
 }
 
+function getOrCreateVoterId(): string {
+  try {
+    let id = localStorage.getItem('portfolio_voter_id')
+    if (id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return id
+    }
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      id = crypto.randomUUID()
+    } else {
+      id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = (Math.random() * 16) | 0
+        const v = c === 'x' ? r : (r & 0x3) | 0x8
+        return v.toString(16)
+      })
+    }
+    localStorage.setItem('portfolio_voter_id', id)
+    return id
+  } catch {
+    return '00000000-0000-4000-8000-000000000000'
+  }
+}
+
 export default function PostShare({ title, slug }: PostShareProps) {
   const [copied, setCopied] = useState(false)
+  const [likeCount, setLikeCount] = useState(0)
+  const [liked, setLiked] = useState(false)
+  const [liking, setLiking] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    const voterId = getOrCreateVoterId()
+    fetch(
+      `/api/v1/posts/likes?slug=${encodeURIComponent(slug)}&voterId=${encodeURIComponent(voterId)}`,
+      { cache: 'no-store' }
+    )
+      .then(res => (res.ok ? res.json() : null))
+      .then((data: { likes?: number; liked?: boolean } | null) => {
+        if (cancelled || !data) return
+        setLikeCount(Number(data.likes || 0))
+        setLiked(Boolean(data.liked))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [slug])
+
+  async function handleToggleLike() {
+    if (liking) return
+    const wasLiked = liked
+    const prevCount = likeCount
+    setLiking(true)
+    setLiked(!wasLiked)
+    setLikeCount(Math.max(0, prevCount + (wasLiked ? -1 : 1)))
+
+    try {
+      const res = await fetch('/api/v1/posts/likes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug,
+          voterId: getOrCreateVoterId(),
+          action: 'toggle'
+        })
+      })
+      if (!res.ok) throw new Error('Failed to save like')
+      const data = (await res.json()) as { likes?: number; liked?: boolean }
+      setLikeCount(Number(data.likes ?? prevCount))
+      setLiked(Boolean(data.liked))
+    } catch {
+      setLiked(wasLiked)
+      setLikeCount(prevCount)
+      toast.error('Gagal menyimpan suka')
+    } finally {
+      setLiking(false)
+    }
+  }
 
   const postUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/posts/${slug}`
@@ -70,7 +146,23 @@ export default function PostShare({ title, slug }: PostShareProps) {
 
   return (
     <div className='mt-12 mb-8 rounded-lg border border-border/60 p-4 sm:mt-16'>
-      <h3 className='mb-3 text-sm font-semibold text-muted-foreground'>Share this post</h3>
+      <div className='mb-3 flex items-center justify-between gap-2'>
+        <h3 className='text-sm font-semibold text-muted-foreground'>Sukai &amp; bagikan artikel ini</h3>
+        <button
+          type='button'
+          onClick={() => void handleToggleLike()}
+          disabled={liking}
+          aria-pressed={liked}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors active:scale-95 disabled:opacity-60 ${
+            liked
+              ? 'border-rose-500/40 bg-rose-500/10 text-rose-500'
+              : 'border-border/60 text-muted-foreground hover:border-rose-500/40 hover:bg-rose-500/5 hover:text-rose-500'
+          }`}
+        >
+          <Heart className={`h-4 w-4 ${liked ? 'fill-rose-500 text-rose-500' : ''}`} />
+          <span className='font-mono text-xs'>{likeCount.toLocaleString('id-ID')}</span>
+        </button>
+      </div>
       <div className='flex flex-wrap items-center gap-2'>
         {shareLinks.map(link => (
           <a

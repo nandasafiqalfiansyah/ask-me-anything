@@ -12,6 +12,8 @@ import {
   getPostViewCountStore,
   incrementPostViewCountStore
 } from './postViewsStore'
+import { getCommentCountsBySlugs } from './commentsDb'
+import { getPostLikesMapStore } from './postLikesStore'
 
 const rootDirectory = path.join(process.cwd(), 'content', 'posts')
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -30,6 +32,8 @@ export type PostMetadata = {
   published?: boolean
   slug: string
   viewCount?: number
+  commentCount?: number
+  likeCount?: number
   tags?: string[]
 }
 
@@ -122,7 +126,12 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
       )
       const rows = await Promise.race([listPostsFromDb(), timeoutPromise])
       const postList = limit ? rows.slice(0, limit) : rows
-      const viewsMap = await getPostViewsMap(postList.map(post => post.slug))
+      const slugs = postList.map(post => post.slug)
+      const [viewsMap, commentsMap, likesData] = await Promise.all([
+        getPostViewsMap(slugs),
+        getCommentCountsBySlugs(slugs),
+        getPostLikesMapStore(slugs)
+      ])
 
       return postList.map(post => ({
         title: post.title,
@@ -131,7 +140,9 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
         author: post.author,
         publishedAt: post.publishedAt,
         slug: post.slug,
-        viewCount: viewsMap[post.slug] ?? 0
+        viewCount: viewsMap[post.slug] ?? 0,
+        commentCount: commentsMap[post.slug] ?? 0,
+        likeCount: likesData.counts[post.slug] ?? 0
       }))
     } catch (error) {
       console.error('Error fetching posts from Supabase:', error)
@@ -139,11 +150,18 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
   }
 
   const postList = await getPostsFromFiles(limit)
-  const viewsMap = await getPostViewsMap(postList.map(post => post.slug))
+  const slugs = postList.map(post => post.slug)
+  const [viewsMap, commentsMap, likesData] = await Promise.all([
+    getPostViewsMap(slugs),
+    getCommentCountsBySlugs(slugs),
+    getPostLikesMapStore(slugs)
+  ])
 
   return postList.map(post => ({
     ...post,
-    viewCount: viewsMap[post.slug] ?? 0
+    viewCount: viewsMap[post.slug] ?? 0,
+    commentCount: commentsMap[post.slug] ?? 0,
+    likeCount: likesData.counts[post.slug] ?? 0
   }))
 }
 

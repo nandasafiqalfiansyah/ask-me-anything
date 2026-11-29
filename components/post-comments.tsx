@@ -137,7 +137,7 @@ export default function PostComments({ slug }: { slug: string }) {
   }
 
   return (
-    <section className='mt-16 border-t border-border/80 pt-10'>
+    <section id='comments' className='mt-16 scroll-mt-24 border-t border-border/80 pt-10'>
       <h2 className='font-serif text-2xl font-bold text-foreground'>
         Komentar {comments.length > 0 && `(${comments.length})`}
       </h2>

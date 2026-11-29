@@ -58,6 +58,41 @@ export async function listAllComments(): Promise<CommentItem[]> {
   return (data as DbComment[]).map(toCommentItem)
 }
 
+export async function getCommentCountsBySlugs(
+  slugs: string[]
+): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {}
+  const uniqueSlugs = Array.from(new Set(slugs.filter(Boolean)))
+  uniqueSlugs.forEach(slug => {
+    counts[slug] = 0
+  })
+
+  if (!hasCommentsDbConfig() || uniqueSlugs.length === 0) {
+    return counts
+  }
+
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('post_comments')
+      .select('post_slug')
+      .in('post_slug', uniqueSlugs)
+
+    if (error || !data) {
+      return counts
+    }
+
+    for (const row of data as Array<{ post_slug: string }>) {
+      if (row.post_slug in counts) {
+        counts[row.post_slug] += 1
+      }
+    }
+  } catch (error) {
+    console.error('Error counting comments by slugs:', error)
+  }
+
+  return counts
+}
+
 export async function createComment(input: {
   postSlug: string
   authorName: string

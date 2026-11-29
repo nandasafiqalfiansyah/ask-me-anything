@@ -27,16 +27,46 @@ interface PostsProps {
   onBookmarkChange?: (slugs: string[]) => void
 }
 
+function getOrCreateVoterId(): string {
+  try {
+    let id = localStorage.getItem('portfolio_voter_id')
+    if (id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return id
+    }
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      id = crypto.randomUUID()
+    } else {
+      id = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = (Math.random() * 16) | 0
+        const v = c === 'x' ? r : (r & 0x3) | 0x8
+        return v.toString(16)
+      })
+    }
+    localStorage.setItem('portfolio_voter_id', id)
+    return id
+  } catch {
+    return '00000000-0000-4000-8000-000000000000'
+  }
+}
+
 export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: PostsProps) {
   const { language } = useLanguage()
   const [mounted, setMounted] = useState(false)
   const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null)
-  const [likes, setLikes] = useState<Record<string, number>>({})
+  const [likes, setLikes] = useState<Record<string, number>>(() => {
+    const initial: Record<string, number> = {}
+    posts.forEach(p => {
+      if (p.slug) initial[p.slug] = p.likeCount ?? 0
+    })
+    return initial
+  })
   const [likedPosts, setLikedPosts] = useState<string[]>([])
+  const [pendingLikes, setPendingLikes] = useState<Record<string, boolean>>({})
   const [bookmarked, setBookmarked] = useState<string[]>(bookmarkedSlugs || [])
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null)
 
   const externalBookmarksKey = bookmarkedSlugs ? bookmarkedSlugs.join('|') : null
+  const slugsKey = posts.map(p => p.slug).filter(Boolean).join(',')
 
   useEffect(() => {
     if (bookmarkedSlugs) {
@@ -61,21 +91,40 @@ export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: Post
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Fetch real like counts & this visitor's liked status in a single batched request.
   useEffect(() => {
-    if (!posts.length) return
+    if (!slugsKey) return
     let cancelled = false
-    Promise.all(posts.map(async post => {
-      try {
-        const response = await fetch(`/api/v1/posts/likes?slug=${encodeURIComponent(post.slug)}`, { cache: 'no-store' })
-        if (!response.ok) return [post.slug, 0] as const
-        const result = await response.json() as { likes?: number }
-        return [post.slug, Number(result.likes || 0)] as const
-      } catch {
-        return [post.slug, 0] as const
-      }
-    })).then(entries => { if (!cancelled) setLikes(Object.fromEntries(entries)) })
-    return () => { cancelled = true }
-  }, [posts])
+    const voterId = getOrCreateVoterId()
+
+    fetch(
+      `/api/v1/posts/likes?slugs=${encodeURIComponent(slugsKey)}&voterId=${encodeURIComponent(voterId)}`,
+      { cache: 'no-store' }
+    )
+      .then(res => (res.ok ? res.json() : null))
+      .then((result: { likes?: Record<string, number>; likedSlugs?: string[] } | null) => {
+        if (cancelled || !result) return
+        if (result.likes) {
+          setLikes(prev => ({ ...prev, ...result.likes }))
+        }
+        if (Array.isArray(result.likedSlugs)) {
+          const visibleSlugs = new Set(slugsKey.split(','))
+          setLikedPosts(prev => {
+            const preserved = prev.filter(s => !visibleSlugs.has(s))
+            const merged = Array.from(new Set([...preserved, ...result.likedSlugs!]))
+            try {
+              localStorage.setItem('portfolio_liked_posts', JSON.stringify(merged))
+            } catch {}
+            return merged
+          })
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [slugsKey])
 
   const toggleBookmark = (e: React.MouseEvent, slug: string) => {
     e.preventDefault()
@@ -93,28 +142,58 @@ export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: Post
   const handleLike = async (e: React.MouseEvent, slug: string) => {
     e.preventDefault()
     e.stopPropagation()
-    if (likedPosts.includes(slug)) return
-    const nextLiked = [...likedPosts, slug]
-    setLikedPosts(nextLiked)
+    if (pendingLikes[slug]) return
+
+    const wasLiked = likedPosts.includes(slug)
+    const prevCount = likes[slug] ?? 0
+    const optimisticLiked = wasLiked
+      ? likedPosts.filter(item => item !== slug)
+      : [...likedPosts, slug]
+    const optimisticCount = Math.max(0, prevCount + (wasLiked ? -1 : 1))
+
+    setPendingLikes(prev => ({ ...prev, [slug]: true }))
+    setLikedPosts(optimisticLiked)
+    setLikes(prev => ({ ...prev, [slug]: optimisticCount }))
+
     try {
-      localStorage.setItem('portfolio_liked_posts', JSON.stringify(nextLiked))
       const response = await fetch('/api/v1/posts/likes', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, voterId: getVoterId() })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug,
+          voterId: getOrCreateVoterId(),
+          action: 'toggle'
+        })
       })
       if (!response.ok) throw new Error('Like failed')
-      const result = await response.json() as { likes?: number }
-      setLikes(current => ({ ...current, [slug]: Number(result.likes ?? current[slug] ?? 0) }))
-    } catch {
-      setLikedPosts(current => current.filter(item => item !== slug))
-      try { localStorage.setItem('portfolio_liked_posts', JSON.stringify(likedPosts.filter(item => item !== slug))) } catch {}
-    }
-  }
+      const result = (await response.json()) as { likes?: number; liked?: boolean }
+      const confirmedLiked = Boolean(result.liked)
+      const confirmedCount = Number(result.likes ?? optimisticCount)
 
-  const getVoterId = () => {
-    let id = localStorage.getItem('portfolio_voter_id')
-    if (!id) { id = crypto.randomUUID(); localStorage.setItem('portfolio_voter_id', id) }
-    return id
+      setLikes(prev => ({ ...prev, [slug]: confirmedCount }))
+      setLikedPosts(prev => {
+        const next = confirmedLiked
+          ? Array.from(new Set([...prev, slug]))
+          : prev.filter(item => item !== slug)
+        try {
+          localStorage.setItem('portfolio_liked_posts', JSON.stringify(next))
+        } catch {}
+        return next
+      })
+    } catch {
+      setLikedPosts(prev =>
+        wasLiked
+          ? Array.from(new Set([...prev, slug]))
+          : prev.filter(item => item !== slug)
+      )
+      setLikes(prev => ({ ...prev, [slug]: prevCount }))
+    } finally {
+      setPendingLikes(prev => {
+        const next = { ...prev }
+        delete next[slug]
+        return next
+      })
+    }
   }
 
   const handleShare = (e: React.MouseEvent, slug: string) => {
@@ -229,27 +308,29 @@ export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: Post
 
                       {/* Claps / Likes */}
                       <button
+                        type='button'
                         onClick={(e) => void handleLike(e, post.slug)}
-                        disabled={isLiked}
-                        title={isLiked ? 'Anda menyukai artikel ini' : 'Sukai artikel'}
-                        aria-label={isLiked ? 'Artikel disukai' : 'Sukai artikel'}
-                        className={`flex items-center gap-1.5 transition-colors hover:text-foreground disabled:cursor-default ${
+                        disabled={Boolean(pendingLikes[post.slug])}
+                        title={isLiked ? 'Batalkan suka' : 'Sukai artikel'}
+                        aria-label={isLiked ? 'Batalkan suka artikel' : 'Sukai artikel'}
+                        aria-pressed={isLiked}
+                        className={`flex items-center gap-1.5 transition-colors hover:text-foreground active:scale-95 disabled:opacity-60 ${
                           isLiked ? 'text-rose-500 font-semibold' : ''
                         }`}
                       >
-                        <Heart className={`h-3.5 w-3.5 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}`} />
-                        <span className='font-mono text-[0.72rem]'>{(likes[post.slug] || 0).toLocaleString('id-ID')}</span>
+                        <Heart className={`h-3.5 w-3.5 transition-transform ${isLiked ? 'fill-rose-500 text-rose-500 scale-110' : ''}`} />
+                        <span className='font-mono text-[0.72rem]'>{(likes[post.slug] ?? post.likeCount ?? 0).toLocaleString('id-ID')}</span>
                       </button>
 
-                      {/* Views / Comments */}
+                      {/* Real Comment Count */}
                       <Link
                         href={`/posts/${post.slug}#comments`}
                         className='flex items-center gap-1.5 transition-colors hover:text-foreground'
-                        title='Lihat tanggapan pembaca'
+                        title='Lihat komentar pembaca'
                       >
                         <MessageCircle className='h-3.5 w-3.5' />
                         <span className='font-mono text-[0.72rem]'>
-                          {post.viewCount ? Math.floor(post.viewCount / 45) + 3 : 4}
+                          {(post.commentCount ?? 0).toLocaleString('id-ID')}
                         </span>
                       </Link>
 
