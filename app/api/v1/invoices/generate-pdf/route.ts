@@ -12,7 +12,15 @@ function formatCurrency(value: number) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
-    minimumFractionDigits: 0
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  }).format(value || 0)
+}
+
+function formatDecimalNumber(value: number) {
+  return new Intl.NumberFormat('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 4
   }).format(value || 0)
 }
 
@@ -396,7 +404,7 @@ export async function POST(req: Request) {
       })
 
       // Quantity (right aligned)
-      drawTextRight(String(qty), colQtyRight, cursorY - 16, {
+      drawTextRight(formatDecimalNumber(qty), colQtyRight, cursorY - 16, {
         font,
         size: 9,
         color: COLOR_TEXT_MAIN
@@ -501,7 +509,7 @@ export async function POST(req: Request) {
 
     // Tax / PPN
     sumCursorY -= 18
-    const taxRateStr = taxRate > 0 ? `Pajak / PPN (${taxRate}%)` : 'Pajak / PPN (0%)'
+    const taxRateStr = taxRate > 0 ? `Pajak / PPN (${formatDecimalNumber(taxRate)}%)` : 'Pajak / PPN (0%)'
     page.drawText(taxRateStr, {
       x: totalsBoxLeft + 8,
       y: sumCursorY,

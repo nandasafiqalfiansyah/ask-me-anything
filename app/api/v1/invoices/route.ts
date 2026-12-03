@@ -40,6 +40,10 @@ type CreateInvoiceBody = {
 }
 
 function toNumber(value: unknown, fallback = 0): number {
+  if (typeof value === 'string') {
+    const parsed = Number(value.trim().replace(/,/g, '.'))
+    return Number.isFinite(parsed) ? parsed : fallback
+  }
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : fallback
 }
@@ -135,11 +139,14 @@ export async function POST(req: Request) {
     const invoiceNumber = await getUnusedInvoiceNumber()
     const issueDate = body.issue_date?.trim() || new Date().toISOString().split('T')[0]
 
-    const items = Array.isArray(body.items) ? body.items : []
+    const rawItems = Array.isArray(body.items) ? body.items : []
+    const items = rawItems.map(it => ({
+      description: String(it.description || '').trim(),
+      quantity: toNumber(it.quantity, 0),
+      unit_price: toNumber(it.unit_price, 0)
+    }))
     const computedSubtotal = items.reduce((sum, it) => {
-      const q = Number(it.quantity) || 0
-      const p = Number(it.unit_price) || 0
-      return sum + q * p
+      return sum + it.quantity * it.unit_price
     }, 0)
     const taxRate = toNumber(body.tax_rate, 0)
     const computedTaxAmount = (computedSubtotal * taxRate) / 100

@@ -54,13 +54,34 @@ type Invoice = {
 
 type View = 'list' | 'form'
 
-const EMPTY_ITEM = {
-  description: '',
-  quantity: 1,
-  unit_price: 0
+type FormItem = {
+  description: string
+  quantity: string
+  unit_price: string
 }
 
-const INITIAL_FORM = {
+type InvoiceFormState = {
+  client_name: string
+  client_email: string
+  client_address: string
+  issue_date: string
+  due_date: string
+  items: FormItem[]
+  subtotal: number
+  tax_rate: string
+  tax_amount: number
+  total: number
+  notes: string
+  status: string
+}
+
+const EMPTY_ITEM: FormItem = {
+  description: '',
+  quantity: '1',
+  unit_price: '0'
+}
+
+const INITIAL_FORM: InvoiceFormState = {
   client_name: '',
   client_email: '',
   client_address: '',
@@ -68,18 +89,56 @@ const INITIAL_FORM = {
   due_date: '',
   items: [{ ...EMPTY_ITEM }],
   subtotal: 0,
-  tax_rate: 0,
+  tax_rate: '0',
   tax_amount: 0,
   total: 0,
   notes: '',
   status: 'pending'
 }
 
+function parseDecimal(value: string | number | null | undefined): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0
+  if (typeof value !== 'string') return 0
+  const normalized = value.trim().replace(/,/g, '.')
+  if (!normalized || normalized === '.') return 0
+  const parsed = Number(normalized)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function sanitizeDecimalInput(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.,]/g, '')
+  let separatorSeen = false
+  let result = ''
+
+  for (const ch of cleaned) {
+    if (ch === '.' || ch === ',') {
+      if (!separatorSeen) {
+        separatorSeen = true
+        result += ch
+      }
+    } else {
+      result += ch
+    }
+  }
+
+  if (
+    result.length > 1 &&
+    result.startsWith('0') &&
+    result[1] !== '.' &&
+    result[1] !== ','
+  ) {
+    result = result.replace(/^0+(?=\d)/, '')
+  }
+
+  return result
+}
+
 function formatRupiah(val: number) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
-    minimumFractionDigits: 0
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
   }).format(val || 0)
 }
 
@@ -192,9 +251,16 @@ export default function CrudInvoices() {
       client_address: invoice.client_address || '',
       issue_date: invoice.issue_date || '',
       due_date: invoice.due_date || '',
-      items: invoice.items && invoice.items.length > 0 ? invoice.items : [{ ...EMPTY_ITEM }],
+      items:
+        invoice.items && invoice.items.length > 0
+          ? invoice.items.map(it => ({
+              description: it.description || '',
+              quantity: String(it.quantity ?? 1),
+              unit_price: String(it.unit_price ?? 0)
+            }))
+          : [{ ...EMPTY_ITEM }],
       subtotal: invoice.subtotal || 0,
-      tax_rate: invoice.tax_rate || 0,
+      tax_rate: String(invoice.tax_rate ?? 0),
       tax_amount: invoice.tax_amount || 0,
       total: invoice.total || 0,
       notes: invoice.notes || '',
@@ -215,7 +281,7 @@ export default function CrudInvoices() {
     }))
   }
 
-  function updateItem(index: number, patch: Partial<typeof EMPTY_ITEM>) {
+  function updateItem(index: number, patch: Partial<FormItem>) {
     setForm(prev => {
       const items = prev.items.map((item, i) => (i === index ? { ...item, ...patch } : item))
       return { ...prev, items }
@@ -232,13 +298,13 @@ export default function CrudInvoices() {
   // Reactive subtotal, tax amount, and total calculations
   const calculatedSubtotal = useMemo(() => {
     return form.items.reduce((sum, item) => {
-      const qty = Number(item.quantity) || 0
-      const price = Number(item.unit_price) || 0
+      const qty = parseDecimal(item.quantity)
+      const price = parseDecimal(item.unit_price)
       return sum + qty * price
     }, 0)
   }, [form.items])
 
-  const calculatedTaxRate = Number(form.tax_rate) || 0
+  const calculatedTaxRate = parseDecimal(form.tax_rate)
   const calculatedTaxAmount = useMemo(() => {
     return (calculatedSubtotal * calculatedTaxRate) / 100
   }, [calculatedSubtotal, calculatedTaxRate])
@@ -262,6 +328,21 @@ export default function CrudInvoices() {
       toast.error('Minimal satu item wajib diisi')
       return
     }
+    if (calculatedTaxRate < 0 || calculatedTaxRate > 100) {
+      toast.error('Persentase pajak / PPN harus antara 0% sampai 100%')
+      return
+    }
+
+    const normalizedItems = form.items.map(item => ({
+      description: item.description.trim(),
+      quantity: parseDecimal(item.quantity),
+      unit_price: parseDecimal(item.unit_price)
+    }))
+
+    if (normalizedItems.some(item => item.quantity <= 0)) {
+      toast.error('Kuantitas setiap item harus lebih dari 0')
+      return
+    }
 
     setLoading(true)
 
@@ -274,6 +355,7 @@ export default function CrudInvoices() {
         client_name: form.client_name.trim(),
         client_email: form.client_email.trim(),
         client_address: form.client_address.trim() || null,
+        items: normalizedItems,
         subtotal: calculatedSubtotal,
         tax_rate: calculatedTaxRate,
         tax_amount: calculatedTaxAmount,
@@ -646,7 +728,7 @@ export default function CrudInvoices() {
 
             <div className='space-y-2.5'>
               {form.items.map((item, index) => {
-                const lineTotal = (Number(item.quantity) || 0) * (Number(item.unit_price) || 0)
+                const lineTotal = parseDecimal(item.quantity) * parseDecimal(item.unit_price)
                 return (
                   <div
                     key={index}
@@ -671,11 +753,16 @@ export default function CrudInvoices() {
                         Kuantitas
                       </span>
                       <Input
-                        type='number'
-                        min='1'
+                        type='text'
+                        inputMode='decimal'
+                        placeholder='1'
                         className='rounded-xl text-sm text-center'
                         value={item.quantity}
-                        onChange={e => updateItem(index, { quantity: Number(e.target.value) || 0 })}
+                        onChange={e =>
+                          updateItem(index, {
+                            quantity: sanitizeDecimalInput(e.target.value)
+                          })
+                        }
                         disabled={loading}
                       />
                     </div>
@@ -685,12 +772,16 @@ export default function CrudInvoices() {
                         Harga Satuan (Rp)
                       </span>
                       <Input
-                        type='number'
-                        min='0'
-                        step='1000'
+                        type='text'
+                        inputMode='decimal'
+                        placeholder='0'
                         className='rounded-xl text-sm'
                         value={item.unit_price}
-                        onChange={e => updateItem(index, { unit_price: Number(e.target.value) || 0 })}
+                        onChange={e =>
+                          updateItem(index, {
+                            unit_price: sanitizeDecimalInput(e.target.value)
+                          })
+                        }
                         disabled={loading}
                       />
                     </div>
@@ -747,12 +838,17 @@ export default function CrudInvoices() {
                   <div className='flex items-center gap-1.5 text-muted-foreground'>
                     <span>Pajak / PPN:</span>
                     <Input
-                      type='number'
-                      min='0'
-                      max='100'
-                      className='h-7 w-16 rounded-lg text-center text-xs'
+                      type='text'
+                      inputMode='decimal'
+                      placeholder='0'
+                      className='h-7 w-20 rounded-lg text-center font-mono text-xs'
                       value={form.tax_rate}
-                      onChange={e => setForm({ ...form, tax_rate: Number(e.target.value) || 0 })}
+                      onChange={e =>
+                        setForm({
+                          ...form,
+                          tax_rate: sanitizeDecimalInput(e.target.value)
+                        })
+                      }
                       disabled={loading}
                     />
                     <span>%</span>

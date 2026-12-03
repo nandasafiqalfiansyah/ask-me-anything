@@ -17,6 +17,15 @@ type UpdateInvoiceBody = {
   status?: string
 }
 
+function toNumber(value: unknown, fallback = 0): number {
+  if (typeof value === 'string') {
+    const parsed = Number(value.trim().replace(/,/g, '.'))
+    return Number.isFinite(parsed) ? parsed : fallback
+  }
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const id = Number(params.id)
 
@@ -93,15 +102,18 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       updated_at: new Date().toISOString()
     }
 
-    const currentItems = body.items !== undefined
+    const rawItems = body.items !== undefined
       ? (Array.isArray(body.items) ? body.items : [])
       : (existing.items || [])
-    const computedSubtotal = currentItems.reduce((sum: number, it: any) => {
-      const q = Number(it.quantity) || 0
-      const p = Number(it.unit_price) || 0
-      return sum + q * p
+    const currentItems = rawItems.map((it: any) => ({
+      description: String(it.description || '').trim(),
+      quantity: toNumber(it.quantity, 0),
+      unit_price: toNumber(it.unit_price, 0)
+    }))
+    const computedSubtotal = currentItems.reduce((sum: number, it: { quantity: number; unit_price: number }) => {
+      return sum + it.quantity * it.unit_price
     }, 0)
-    const taxRate = body.tax_rate !== undefined ? Number(body.tax_rate) || 0 : Number(existing.tax_rate) || 0
+    const taxRate = body.tax_rate !== undefined ? toNumber(body.tax_rate, 0) : toNumber(existing.tax_rate, 0)
     const computedTaxAmount = (computedSubtotal * taxRate) / 100
     const computedTotal = computedSubtotal + computedTaxAmount
 
@@ -111,10 +123,10 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
     if (body.issue_date !== undefined) updates.issue_date = body.issue_date
     if (body.due_date !== undefined) updates.due_date = body.due_date
     if (body.items !== undefined) updates.items = currentItems
-    updates.subtotal = (body.subtotal !== undefined && Number(body.subtotal) > 0) ? Number(body.subtotal) : computedSubtotal
+    updates.subtotal = (body.subtotal !== undefined && toNumber(body.subtotal, 0) > 0) ? toNumber(body.subtotal, 0) : computedSubtotal
     updates.tax_rate = taxRate
-    updates.tax_amount = (body.tax_amount !== undefined && Number(body.tax_amount) >= 0) ? Number(body.tax_amount) : computedTaxAmount
-    updates.total = (body.total !== undefined && Number(body.total) > 0) ? Number(body.total) : computedTotal
+    updates.tax_amount = (body.tax_amount !== undefined && toNumber(body.tax_amount, -1) >= 0) ? toNumber(body.tax_amount, 0) : computedTaxAmount
+    updates.total = (body.total !== undefined && toNumber(body.total, 0) > 0) ? toNumber(body.total, 0) : computedTotal
     if (body.notes !== undefined) updates.notes = body.notes || null
     if (body.status !== undefined) {
       updates.status = body.status === 'paid' || body.status === 'cancelled' ? body.status : existing.status
