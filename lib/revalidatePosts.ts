@@ -5,6 +5,7 @@ export function revalidatePostPaths(slug?: string) {
     revalidatePath('/posts')
     revalidatePath('/')
     revalidatePath('/sitemap.xml')
+    revalidatePath('/api/sitemap')
     revalidatePath('/api/blog-sitemap')
     revalidatePath('/api/rss')
     revalidatePath('/api/feed')

@@ -13,17 +13,13 @@ function toValidDate(value?: string | null): Date {
   return Number.isNaN(parsed.getTime()) ? new Date() : parsed
 }
 
-const staticRoutes: Array<{
-  path: string
-  changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency']
-  priority: number
-}> = [
-  { path: '/', changeFrequency: 'weekly', priority: 1 },
-  { path: '/posts', changeFrequency: 'daily', priority: 0.9 },
-  { path: '/projects', changeFrequency: 'weekly', priority: 0.9 },
-  { path: '/certificate', changeFrequency: 'monthly', priority: 0.8 },
-  { path: '/contact', changeFrequency: 'yearly', priority: 0.6 },
-  { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 }
+const staticRoutes: string[] = [
+  '/',
+  '/posts',
+  '/projects',
+  '/certificate',
+  '/contact',
+  '/privacy'
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -36,25 +32,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const latestPostDate =
     posts.length > 0 ? toValidDate(posts[0]?.publishedAt) : new Date()
 
-  const staticEntries: MetadataRoute.Sitemap = staticRoutes.map(route => ({
-    url: `${siteUrl}${route.path}`,
-    lastModified: latestPostDate,
-    changeFrequency: route.changeFrequency,
-    priority: route.priority
+  const staticEntries: MetadataRoute.Sitemap = staticRoutes.map(path => ({
+    url: `${siteUrl}${path}`,
+    lastModified: latestPostDate
   }))
 
   const postEntries: MetadataRoute.Sitemap = posts.map(post => ({
     url: `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
-    lastModified: toValidDate(post.publishedAt),
-    changeFrequency: 'weekly',
-    priority: 0.8
+    lastModified: toValidDate(post.publishedAt)
   }))
 
   const projectEntries: MetadataRoute.Sitemap = projects.map(project => ({
     url: `${siteUrl}/projects/${encodeURIComponent(project.slug)}`,
-    lastModified: toValidDate(project.publishedAt),
-    changeFrequency: 'monthly',
-    priority: 0.8
+    lastModified: toValidDate(project.publishedAt)
   }))
 
   return [...staticEntries, ...postEntries, ...projectEntries]
