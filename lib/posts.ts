@@ -1,7 +1,6 @@
 import fs from 'fs'
 import path from 'path'
 import matter from 'gray-matter'
-import { unstable_noStore as noStore } from 'next/cache'
 import {
   getPostFromDb,
   hasSupabaseServerConfig,
@@ -90,8 +89,6 @@ async function getPostsFromFiles(limit?: number): Promise<PostMetadata[]> {
 }
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {
-  noStore()
-
   if (hasSupabaseServerConfig()) {
     try {
       const row = await getPostFromDb(slug)
@@ -117,8 +114,6 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
 }
 
 export async function getPosts(limit?: number): Promise<PostMetadata[]> {
-  noStore()
-
   if (hasSupabaseServerConfig()) {
     try {
       const timeoutPromise = new Promise<any[]>((_, reject) =>
@@ -210,6 +205,50 @@ export async function getPostsForSitemap(): Promise<PostMetadata[]> {
   }
 
   return getPostsFromFiles()
+}
+
+export async function getRelatedPosts(
+  currentSlug: string,
+  limit = 4
+): Promise<PostMetadata[]> {
+  const allPosts = await getPostsForSitemap().catch(() => [])
+  if (allPosts.length <= 1) return []
+
+  const current = allPosts.find(p => p.slug === currentSlug)
+  const extractTokens = (text: string) =>
+    new Set(
+      text
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]+/g, ' ')
+        .split(/\s+/)
+        .filter(word => word.length >= 3)
+    )
+
+  const currentTokens = current
+    ? extractTokens(`${current.title || ''} ${current.summary || ''}`)
+    : new Set<string>()
+
+  return allPosts
+    .filter(p => p.slug !== currentSlug)
+    .map(candidate => {
+      const candidateTokens = extractTokens(
+        `${candidate.title || ''} ${candidate.summary || ''}`
+      )
+      let overlap = 0
+      currentTokens.forEach(token => {
+        if (candidateTokens.has(token)) overlap += 1
+      })
+      return { candidate, overlap }
+    })
+    .sort((a, b) => {
+      if (b.overlap !== a.overlap) return b.overlap - a.overlap
+      return (
+        new Date(b.candidate.publishedAt ?? 0).getTime() -
+        new Date(a.candidate.publishedAt ?? 0).getTime()
+      )
+    })
+    .slice(0, limit)
+    .map(item => item.candidate)
 }
 
 export function getPostMetadata(filepath: string): PostMetadata {

@@ -1,26 +1,34 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react'
 
 import { formatDate, getReadingTime } from '@/lib/utils'
 import { getSiteUrl, SITE_NAME } from '@/lib/site'
+import {
+  buildSeoDescription,
+  countWords,
+  toAbsoluteSeoImage,
+  toIsoDurationMinutes
+} from '@/lib/seo'
 import MDXContent from '@/components/mdx-content'
-import { getPosts, getPostBySlug, getPostViewCount } from '@/lib/posts'
-import { ArrowLeftIcon } from '@radix-ui/react-icons'
-import { notFound } from 'next/navigation'
+import {
+  getPostsForSitemap,
+  getPostBySlug,
+  getPostViewCount,
+  getRelatedPosts
+} from '@/lib/posts'
 import NewsletterForm from '@/components/newsletter-form'
 import PostViewCounter from '@/components/post-view-counter'
 import PostComments from '@/components/post-comments'
 import PostShare from '@/components/post-share'
 import PostBannerImage from '@/components/post-banner-image'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+export const revalidate = 300
 
 export async function generateStaticParams() {
-  const posts = await getPosts()
-  const slugs = posts.map(post => ({ slug: post.slug }))
-
-  return slugs
+  const posts = await getPostsForSitemap().catch(() => [])
+  return posts.map(post => ({ slug: post.slug }))
 }
 
 export async function generateMetadata({
@@ -37,30 +45,47 @@ export async function generateMetadata({
     }
   }
 
-  const { title, summary, image, author, publishedAt } = post.metadata
+  const { title, summary, image, author, publishedAt, tags } = post.metadata
+  const siteUrl = getSiteUrl()
   const canonicalPath = `/posts/${params.slug}`
+  const seoDescription = buildSeoDescription(
+    summary,
+    post.content,
+    `${title || params.slug} — Artikel Software Engineering oleh ${author || SITE_NAME}.`
+  )
+  const ogImageUrl = toAbsoluteSeoImage(image, siteUrl)
 
   return {
     title,
-    description: summary,
-    authors: author ? [{ name: author }] : [{ name: SITE_NAME }],
+    description: seoDescription,
+    keywords: tags && tags.length > 0 ? tags : undefined,
+    authors: author ? [{ name: author, url: siteUrl }] : [{ name: SITE_NAME, url: siteUrl }],
     alternates: {
       canonical: canonicalPath
     },
     openGraph: {
       title,
-      description: summary,
+      description: seoDescription,
       type: 'article',
+      locale: 'id_ID',
       url: canonicalPath,
+      siteName: SITE_NAME,
       ...(publishedAt ? { publishedTime: publishedAt } : {}),
-      ...(author ? { authors: [author] } : {}),
-      ...(image ? { images: [{ url: image, alt: title || SITE_NAME }] } : {})
+      authors: [author || SITE_NAME],
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: title || SITE_NAME
+        }
+      ]
     },
     twitter: {
       card: 'summary_large_image',
       title,
-      description: summary,
-      ...(image ? { images: [image] } : {})
+      description: seoDescription,
+      images: [ogImageUrl]
     }
   }
 }
@@ -74,32 +99,52 @@ export default async function Post({ params }: { params: { slug: string } }) {
   }
 
   const { metadata, content } = post
-  const { title, summary, image, author, publishedAt } = metadata
-  const initialViewCount = await getPostViewCount(slug)
+  const { title, summary, image, author, publishedAt, tags } = metadata
+  const [initialViewCount, relatedPosts] = await Promise.all([
+    getPostViewCount(slug),
+    getRelatedPosts(slug, 4)
+  ])
+
   const readingTime = getReadingTime(content)
+  const wordCount = countWords(content)
   const siteUrl = getSiteUrl()
-  const postUrl = `${siteUrl}/posts/${slug}`
+  const postUrl = `${siteUrl}/posts/${encodeURIComponent(slug)}`
+  const seoDescription = buildSeoDescription(summary, content, title || slug)
+  const schemaImage = toAbsoluteSeoImage(image, siteUrl)
 
   const articleJsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'BlogPosting',
-        headline: title,
-        description: summary || title,
+        '@id': `${postUrl}#article`,
+        headline: title || slug,
+        description: seoDescription,
         url: postUrl,
+        inLanguage: 'id-ID',
+        wordCount,
+        timeRequired: toIsoDurationMinutes(readingTime),
         mainEntityOfPage: {
           '@type': 'WebPage',
           '@id': postUrl
         },
-        ...(image ? { image: [image] } : {}),
-        ...(publishedAt ? { datePublished: publishedAt, dateModified: publishedAt } : {}),
+        isPartOf: {
+          '@id': `${siteUrl}/#website`
+        },
+        image: [schemaImage],
+        ...(publishedAt
+          ? { datePublished: publishedAt, dateModified: publishedAt }
+          : {}),
+        ...(tags && tags.length > 0 ? { keywords: tags.join(', ') } : {}),
         author: {
           '@type': 'Person',
-          name: author || SITE_NAME
+          '@id': `${siteUrl}/#person`,
+          name: author || SITE_NAME,
+          url: siteUrl
         },
         publisher: {
           '@type': 'Person',
+          '@id': `${siteUrl}/#person`,
           name: SITE_NAME,
           url: siteUrl
         }
@@ -139,18 +184,31 @@ export default async function Post({ params }: { params: { slug: string } }) {
         }}
       />
 
-      {/* Back link */}
-      <div className='mx-auto mb-8 w-full max-w-6xl px-4 sm:px-6'>
+      <div className='mx-auto mb-8 flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6'>
+        <nav
+          aria-label='Breadcrumb'
+          className='flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground'
+        >
+          <Link href='/' className='shrink-0 transition-colors hover:text-foreground'>
+            Beranda
+          </Link>
+          <ChevronRight className='h-3.5 w-3.5 shrink-0' />
+          <Link href='/posts' className='shrink-0 transition-colors hover:text-foreground'>
+            Blog
+          </Link>
+          <ChevronRight className='h-3.5 w-3.5 shrink-0' />
+          <span className='truncate font-medium text-foreground'>{title}</span>
+        </nav>
+
         <Link
           href='/posts'
-          className='inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground'
+          className='inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground'
         >
-          <ArrowLeftIcon className='h-4 w-4' />
-          <span>Back to posts</span>
+          <ArrowLeft className='h-3.5 w-3.5' />
+          <span>Semua artikel</span>
         </Link>
       </div>
 
-      {/* Title block — Medium-style centered header */}
       <header className='mx-auto w-full max-w-6xl px-4 text-center sm:px-6'>
         <h1 className='font-serif text-4xl font-bold leading-tight tracking-tight sm:text-5xl'>
           {title}
@@ -163,7 +221,7 @@ export default async function Post({ params }: { params: { slug: string } }) {
         )}
 
         <div className='mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground'>
-          <span className='font-medium text-foreground'>{author}</span>
+          <span className='font-medium text-foreground'>{author || SITE_NAME}</span>
           <span aria-hidden>·</span>
           <time dateTime={publishedAt}>{formatDate(publishedAt ?? '')}</time>
           <span aria-hidden>·</span>
@@ -177,18 +235,109 @@ export default async function Post({ params }: { params: { slug: string } }) {
         </div>
       </header>
 
-      {/* Banner — lebar sama dengan navbar */}
       {image && <PostBannerImage src={image} alt={title || ''} />}
 
-      {/* Article body */}
-      <main className='mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6'>
+      <div className='mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6'>
         <div className='prose prose-lg max-w-none dark:prose-invert'>
           <MDXContent source={content} />
         </div>
 
         <PostShare title={title || ''} slug={slug} />
+
+        <section
+          aria-label='Tentang Penulis'
+          className='mt-12 rounded-2xl border border-border/70 bg-card/50 p-5 sm:p-6'
+        >
+          <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <div>
+              <p className='font-mono text-[0.68rem] uppercase tracking-wider text-muted-foreground'>
+                Ditulis &amp; Dikurasi Oleh
+              </p>
+              <h2 className='mt-1 font-serif text-lg font-bold text-foreground'>
+                {author || SITE_NAME}
+              </h2>
+              <p className='mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm'>
+                Software Engineer yang berfokus pada Next.js, TypeScript, arsitektur backend
+                skalabel, Cloud, dan Applied AI.
+              </p>
+            </div>
+            <div className='flex flex-wrap gap-2 text-xs'>
+              <Link
+                href='/projects'
+                className='rounded-xl border border-border/70 bg-background px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-muted'
+              >
+                Lihat Proyek
+              </Link>
+              <Link
+                href='/certificate'
+                className='rounded-xl border border-border/70 bg-background px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-muted'
+              >
+                Sertifikasi
+              </Link>
+              <Link
+                href='/contact'
+                className='rounded-xl border border-border/70 bg-background px-3 py-1.5 font-medium text-foreground transition-colors hover:bg-muted'
+              >
+                Hubungi Saya
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {relatedPosts.length > 0 && (
+          <section
+            aria-labelledby='related-posts-heading'
+            className='mt-14 border-t border-border/60 pt-10'
+          >
+            <div className='mb-6 flex items-baseline justify-between gap-4'>
+              <h2
+                id='related-posts-heading'
+                className='font-serif text-2xl font-bold tracking-tight text-foreground'
+              >
+                Artikel Terkait
+              </h2>
+              <Link
+                href='/posts'
+                className='inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+              >
+                <span>Semua artikel</span>
+                <ArrowRight className='h-3.5 w-3.5' />
+              </Link>
+            </div>
+
+            <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
+              {relatedPosts.map(rel => (
+                <Link
+                  key={rel.slug}
+                  href={`/posts/${rel.slug}`}
+                  className='group flex flex-col justify-between rounded-2xl border border-border/70 bg-card/50 p-5 transition-all hover:border-foreground/30 hover:bg-card'
+                >
+                  <div>
+                    <h3 className='font-serif text-base font-bold leading-snug text-foreground transition-colors group-hover:text-primary'>
+                      {rel.title || rel.slug}
+                    </h3>
+                    {rel.summary && (
+                      <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground'>
+                        {rel.summary}
+                      </p>
+                    )}
+                  </div>
+                  <div className='mt-4 flex items-center justify-between text-[0.72rem] text-muted-foreground'>
+                    <time dateTime={rel.publishedAt}>
+                      {formatDate(rel.publishedAt ?? '')}
+                    </time>
+                    <span className='font-medium text-foreground/80 group-hover:text-primary'>
+                      Baca selengkapnya →
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         <PostComments slug={slug} />
-      </main>
+      </div>
 
       <footer className='mx-auto mt-20 w-full max-w-6xl px-4 sm:px-6'>
         <NewsletterForm />

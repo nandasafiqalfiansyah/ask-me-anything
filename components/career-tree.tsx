@@ -79,16 +79,31 @@ function toJourneyNodes(experiences: Experience[], education: Education[]): Jour
   ]
 }
 
-export default function CareerTree() {
+type CareerTreeProps = {
+  initialExperiences?: Experience[]
+  initialEducation?: Education[]
+}
+
+export default function CareerTree({
+  initialExperiences,
+  initialEducation
+}: CareerTreeProps = {}) {
   const { language } = useLanguage()
   const copy = COPY[language] || COPY.en
-  const [experiences, setExperiences] = useState<Experience[]>(FALLBACK_EXPERIENCES)
-  const [education, setEducation] = useState<Education[]>(DEFAULT_EDUCATION)
+  const hasServerData = Boolean(
+    initialExperiences?.length && initialEducation?.length
+  )
+  const [experiences, setExperiences] = useState<Experience[]>(
+    initialExperiences?.length ? initialExperiences : FALLBACK_EXPERIENCES
+  )
+  const [education, setEducation] = useState<Education[]>(
+    initialEducation?.length ? initialEducation : DEFAULT_EDUCATION
+  )
   const [openId, setOpenId] = useState<string | null>(null)
   const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return
+    if (hasServerData || !isSupabaseConfigured()) return
     let cancelled = false
     Promise.all([
       supabase.from('experiences').select('id,title,summary,published_at,logo_url,link,description,sort_order').order('sort_order', { ascending: true }),
@@ -99,7 +114,7 @@ export default function CareerTree() {
       if (educationResult.data?.length) setEducation(educationResult.data as Education[])
     }).catch(error => console.error('Could not load journey data:', error))
     return () => { cancelled = true }
-  }, [])
+  }, [hasServerData])
 
   const nodes = useMemo(() => toJourneyNodes(experiences, education), [experiences, education])
 

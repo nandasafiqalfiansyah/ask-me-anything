@@ -12,13 +12,22 @@ export const metadata: Metadata = {
     description:
       'Katalog lengkap sertifikat keahlian, kredensial terverifikasi, dan lisensi Software Engineering, Cloud, dan AI.',
     type: 'website',
-    url: '/certificate'
+    url: '/certificate',
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Sertifikat & Lisensi Profesional — Nanda Safiq Alfiansyah'
+      }
+    ]
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Sertifikat & Lisensi Profesional | Nanda Safiq Alfiansyah',
     description:
-      'Lihat sertifikasi resmi Software Engineering, Cloud, dan AI beserta tautan verifikasi penerbit.'
+      'Lihat sertifikasi resmi Software Engineering, Cloud, dan AI beserta tautan verifikasi penerbit.',
+    images: ['/opengraph-image']
   }
 }
 

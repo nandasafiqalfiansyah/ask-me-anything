@@ -22,12 +22,30 @@ const DEFAULT_PARTNERS: Partner[] = [
   { name: 'Next.js', label: 'Vercel Ecosystem' }
 ]
 
-export default function ExperienceLogos() {
-  const [partners, setPartners] = useState<Partner[]>(DEFAULT_PARTNERS)
+type ExperienceLogoInput = {
+  title: string
+  logo_url?: string | null
+}
+
+export default function ExperienceLogos({
+  initialExperiences
+}: {
+  initialExperiences?: ExperienceLogoInput[]
+} = {}) {
+  const hasServerData = Boolean(initialExperiences && initialExperiences.length > 0)
+  const [partners, setPartners] = useState<Partner[]>(() =>
+    hasServerData && initialExperiences
+      ? initialExperiences.map(item => ({
+          name: item.title,
+          label: item.title,
+          logoUrl: item.logo_url || null
+        }))
+      : DEFAULT_PARTNERS
+  )
   const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({})
 
   const fetchExperiences = useCallback(async () => {
-    if (!isSupabaseConfigured()) {
+    if (hasServerData || !isSupabaseConfigured()) {
       return
     }
 
@@ -48,7 +66,7 @@ export default function ExperienceLogos() {
     } catch (err) {
       console.error('Error fetching partner logos:', err)
     }
-  }, [])
+  }, [hasServerData])
 
   useEffect(() => {
     fetchExperiences()

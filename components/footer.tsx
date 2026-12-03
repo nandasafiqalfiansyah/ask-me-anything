@@ -106,28 +106,66 @@ export default function Footer() {
   return (
     <footer className='border-t border-border/70 bg-card/20 py-8 text-foreground transition-colors'>
       <div className='mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-5 px-4 sm:flex-row sm:px-6'>
-        {/* Left: Copyright & Legal Links */}
-        <div className='flex flex-col items-center gap-1.5 text-center sm:items-start sm:text-left'>
+        {/* Left: Copyright, Site Navigation & Legal Links */}
+        <div className='flex flex-col items-center gap-2 text-center sm:items-start sm:text-left'>
           <p className='text-xs text-muted-foreground'>
             &copy; {currentYear} Nanda Safiq Alfiansyah. {t('all_rights_reserved')}
           </p>
-          <div className='flex items-center gap-3 text-[0.72rem] text-muted-foreground'>
+          <nav
+            aria-label='Navigasi footer'
+            className='flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[0.72rem] text-muted-foreground sm:justify-start'
+          >
             <Link
-              href='/privacy'
+              href='/posts'
               className='transition-colors hover:text-foreground'
             >
-              {t('privacy_policy')}
+              Blog
             </Link>
-            <span>·</span>
+            <span aria-hidden>·</span>
+            <Link
+              href='/projects'
+              className='transition-colors hover:text-foreground'
+            >
+              {t('nav_projects')}
+            </Link>
+            <span aria-hidden>·</span>
+            <Link
+              href='/certificate'
+              className='transition-colors hover:text-foreground'
+            >
+              {t('nav_certificates')}
+            </Link>
+            <span aria-hidden>·</span>
             <Link
               href='/contact'
               className='transition-colors hover:text-foreground'
             >
               {t('contact_link')}
             </Link>
+            <span aria-hidden>·</span>
+            <Link
+              href='/privacy'
+              className='transition-colors hover:text-foreground'
+            >
+              {t('privacy_policy')}
+            </Link>
+            <span aria-hidden>·</span>
+            <a
+              href='/rss.xml'
+              className='transition-colors hover:text-foreground'
+            >
+              RSS
+            </a>
+            <span aria-hidden>·</span>
+            <a
+              href='/sitemap.xml'
+              className='transition-colors hover:text-foreground'
+            >
+              Sitemap
+            </a>
             {ready && (
               <>
-                <span>·</span>
+                <span aria-hidden>·</span>
                 <Link
                   href={user ? '/dashboard' : '/login'}
                   className='inline-flex items-center gap-1 transition-colors hover:text-foreground'
@@ -146,7 +184,7 @@ export default function Footer() {
                 </Link>
               </>
             )}
-          </div>
+          </nav>
         </div>
 
         {/* Right: Social Media Icons & Back to Top Button */}

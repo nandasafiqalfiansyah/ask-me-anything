@@ -116,8 +116,12 @@ const rootJsonLd = {
       '@id': `${siteUrl}/#website`,
       url: siteUrl,
       name: SITE_NAME,
+      alternateName: 'NDAV',
       description: SITE_DESCRIPTION,
       inLanguage: 'id-ID',
+      publisher: {
+        '@id': `${siteUrl}/#person`
+      },
       potentialAction: {
         '@type': 'SearchAction',
         target: `${siteUrl}/posts?q={search_term_string}`,
@@ -128,16 +132,33 @@ const rootJsonLd = {
       '@type': 'Person',
       '@id': `${siteUrl}/#person`,
       name: SITE_NAME,
+      alternateName: 'NDAV',
       url: siteUrl,
+      image: `${siteUrl}/images/macos-logo.jpg`,
+      email: 'mailto:nandasafiqalfiansyah@gmail.com',
       jobTitle: 'Software Engineer',
       description: SITE_DESCRIPTION,
+      alumniOf: {
+        '@type': 'CollegeOrUniversity',
+        name: 'Universitas Muhammadiyah Ponorogo',
+        url: 'https://umpo.ac.id'
+      },
+      sameAs: [
+        'https://github.com/nandasafiqalfiansyah',
+        'https://www.linkedin.com/in/nanda-safiq-alfiansyah',
+        'https://instagram.com/nandasafiqalfiansyah'
+      ],
       knowsAbout: [
         'Next.js',
         'React',
         'TypeScript',
         'Node.js',
+        'PostgreSQL',
+        'Supabase',
         'Backend Engineering',
-        'Cloud Architecture'
+        'Cloud Architecture',
+        'Machine Learning',
+        'Shopify Development'
       ]
     }
   ]

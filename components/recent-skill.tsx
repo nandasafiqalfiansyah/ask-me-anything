@@ -554,40 +554,53 @@ const CATEGORY_TRANSLATION_MAP: Record<SkillCategory, TranslationKey> = {
   'Cloud & Tools': 'skills_cat_cloud'
 }
 
-export default function RecentSkill() {
+export default function RecentSkill({
+  initialSkills
+}: {
+  initialSkills?: Array<{ id?: number | string; name: string }>
+} = {}) {
   const { t } = useLanguage()
+  const hasServerSkills = Boolean(initialSkills && initialSkills.length > 0)
   const [activeCategory, setActiveCategory] = useState<SkillCategory>('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [viewMode, setViewMode] = useState<'cards' | 'badges'>('badges')
-  const [skills, setSkills] = useState<SkillItem[]>(DEFAULT_SKILLS_LIST)
+  const [skills, setSkills] = useState<SkillItem[]>(() =>
+    hasServerSkills && initialSkills
+      ? initialSkills.map(item => resolveSkillMetadata(item.name, item.id))
+      : DEFAULT_SKILLS_LIST
+  )
   const [hoveredSkill, setHoveredSkill] = useState<string | null>(null)
   const [showAllMobile, setShowAllMobile] = useState(false)
 
   useEffect(() => {
-    fetchSkills()
-  }, [])
-
-  const fetchSkills = async () => {
-    if (!isSupabaseConfigured()) {
+    if (hasServerSkills || !isSupabaseConfigured()) {
       return
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('skills')
-        .select('id, name')
-        .order('id', { ascending: true })
+    let cancelled = false
+    const fetchSkills = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('skills')
+          .select('id, name')
+          .order('id', { ascending: true })
 
-      if (!error && data && data.length > 0) {
-        const mapped = data.map((item: { id?: number; name: string }) =>
-          resolveSkillMetadata(item.name, item.id)
-        )
-        setSkills(mapped)
+        if (!cancelled && !error && data && data.length > 0) {
+          const mapped = data.map((item: { id?: number; name: string }) =>
+            resolveSkillMetadata(item.name, item.id)
+          )
+          setSkills(mapped)
+        }
+      } catch (err) {
+        console.error('Error fetching skills:', err)
       }
-    } catch (err) {
-      console.error('Error fetching skills:', err)
     }
-  }
+
+    void fetchSkills()
+    return () => {
+      cancelled = true
+    }
+  }, [hasServerSkills])
 
   const categories: SkillCategory[] = [
     'All',

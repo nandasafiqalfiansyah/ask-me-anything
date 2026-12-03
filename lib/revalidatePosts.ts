@@ -4,6 +4,10 @@ export function revalidatePostPaths(slug?: string) {
   try {
     revalidatePath('/posts')
     revalidatePath('/')
+    revalidatePath('/sitemap.xml')
+    revalidatePath('/api/blog-sitemap')
+    revalidatePath('/api/rss')
+    revalidatePath('/api/feed')
     if (slug) {
       revalidatePath(`/posts/${slug}`)
     }
