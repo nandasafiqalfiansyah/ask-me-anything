@@ -1,0 +1,19 @@
+# Nanda Safiq Alfiansyah (NDAV)
+
+> Personal portfolio, software engineering blog, project case studies, and verified professional certifications by Nanda Safiq Alfiansyah, a Software Engineer specializing in Next.js, TypeScript, scalable backend architecture, Cloud, Shopify, and Applied AI.
+
+## Core Pages
+
+- [Home](https://ndav.my.id/): Overview of engineering background, career timeline, skills, featured projects, and latest articles.
+- [Blog & Technical Articles](https://ndav.my.id/posts): In-depth guides and engineering notes on Next.js, TypeScript, distributed backend systems, Cloud, DevOps, and AI.
+- [Projects & Case Studies](https://ndav.my.id/projects): Portfolio of production web applications, backend systems, and open-source software projects.
+- [Certifications & Credentials](https://ndav.my.id/certificate): Verified professional licenses and technical certifications in software engineering, cloud, and machine learning.
+- [Contact & Collaboration](https://ndav.my.id/contact): Inquiries for software engineering collaboration, backend architecture, and web development.
+- [Privacy Policy](https://ndav.my.id/privacy): Data privacy and visitor information policy.
+
+## Feeds & Sitemaps
+
+- [XML Sitemap](https://ndav.my.id/sitemap.xml): Complete index of public pages, blog posts, and project case studies.
+- [Blog XML Sitemap](https://ndav.my.id/posts/sitemap.xml): Dedicated sitemap for blog articles and cover images.
+- [RSS Feed](https://ndav.my.id/rss.xml): RSS 2.0 syndication feed of published technical articles.
+- [Atom Feed](https://ndav.my.id/feed.xml): Atom 1.0 syndication feed of published technical articles.

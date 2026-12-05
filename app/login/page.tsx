@@ -39,7 +39,15 @@ export default function LoginPage() {
 
   return (
     <section className='pb-24 pt-40'>
-      <div className='mx-auto flex w-full max-w-6xl flex-col items-center px-4 sm:px-6'>
+      <div className='mx-auto flex w-full max-w-md flex-col items-center gap-6 px-4 text-center sm:px-6'>
+        <header className='space-y-2'>
+          <h1 className='font-serif text-3xl font-bold tracking-tight text-foreground'>
+            Admin Login
+          </h1>
+          <p className='text-sm text-muted-foreground'>
+            Masuk menggunakan akun Google terotorisasi untuk mengelola dashboard.
+          </p>
+        </header>
         <Button
           onClick={handleLogin}
           className='flex items-center gap-2 disabled:opacity-50'

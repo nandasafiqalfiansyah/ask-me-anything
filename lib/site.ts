@@ -1,6 +1,7 @@
 export const SITE_NAME = 'Nanda Safiq Alfiansyah'
+export const SITE_SHORT_NAME = 'NDAV'
 export const SITE_TITLE =
-  'Nanda Safiq Alfiansyah – Software Engineer & Portfolio'
+  'Nanda Safiq Alfiansyah – Software Engineer'
 export const SITE_DESCRIPTION =
   'Jelajahi portofolio, studi kasus proyek web modern, sertifikasi profesional, dan artikel teknis Software Engineering oleh Nanda Safiq Alfiansyah.'
 

@@ -7,12 +7,14 @@ import { formatDate, getReadingTime } from '@/lib/utils'
 import { getSiteUrl, SITE_NAME } from '@/lib/site'
 import {
   buildSeoDescription,
+  buildSeoTitle,
   countWords,
   toAbsoluteSeoImage,
   toIsoDurationMinutes
 } from '@/lib/seo'
 import MDXContent from '@/components/mdx-content'
 import {
+  getAdjacentPosts,
   getPostsForSitemap,
   getPostBySlug,
   getPostViewCount,
@@ -48,6 +50,7 @@ export async function generateMetadata({
   const { title, summary, image, author, publishedAt, tags } = post.metadata
   const siteUrl = getSiteUrl()
   const canonicalPath = `/posts/${params.slug}`
+  const seoTitle = buildSeoTitle(title, params.slug)
   const seoDescription = buildSeoDescription(
     summary,
     post.content,
@@ -56,7 +59,7 @@ export async function generateMetadata({
   const ogImageUrl = toAbsoluteSeoImage(image, siteUrl)
 
   return {
-    title,
+    title: seoTitle,
     description: seoDescription,
     keywords: tags && tags.length > 0 ? tags : undefined,
     authors: author ? [{ name: author, url: siteUrl }] : [{ name: SITE_NAME, url: siteUrl }],
@@ -100,9 +103,10 @@ export default async function Post({ params }: { params: { slug: string } }) {
 
   const { metadata, content } = post
   const { title, summary, image, author, publishedAt, tags } = metadata
-  const [initialViewCount, relatedPosts] = await Promise.all([
+  const [initialViewCount, relatedPosts, adjacent] = await Promise.all([
     getPostViewCount(slug),
-    getRelatedPosts(slug, 4)
+    getRelatedPosts(slug, 4),
+    getAdjacentPosts(slug)
   ])
 
   const readingTime = getReadingTime(content)
@@ -334,6 +338,42 @@ export default async function Post({ params }: { params: { slug: string } }) {
               ))}
             </div>
           </section>
+        )}
+
+        {(adjacent.prev || adjacent.next) && (
+          <nav
+            aria-label='Artikel sebelumnya dan selanjutnya'
+            className='mt-12 grid grid-cols-1 gap-3 border-t border-border/60 pt-8 sm:grid-cols-2'
+          >
+            {adjacent.prev ? (
+              <Link
+                href={`/posts/${adjacent.prev.slug}`}
+                className='group flex flex-col rounded-2xl border border-border/70 bg-card/40 p-4 transition-colors hover:border-foreground/30 hover:bg-card'
+              >
+                <span className='text-[0.7rem] font-medium uppercase tracking-wider text-muted-foreground'>
+                  ← Artikel Sebelumnya
+                </span>
+                <span className='mt-1 line-clamp-2 font-serif text-sm font-bold text-foreground transition-colors group-hover:text-primary'>
+                  {adjacent.prev.title || adjacent.prev.slug}
+                </span>
+              </Link>
+            ) : (
+              <div />
+            )}
+            {adjacent.next && (
+              <Link
+                href={`/posts/${adjacent.next.slug}`}
+                className='group flex flex-col rounded-2xl border border-border/70 bg-card/40 p-4 text-right transition-colors hover:border-foreground/30 hover:bg-card'
+              >
+                <span className='text-[0.7rem] font-medium uppercase tracking-wider text-muted-foreground'>
+                  Artikel Selanjutnya →
+                </span>
+                <span className='mt-1 line-clamp-2 font-serif text-sm font-bold text-foreground transition-colors group-hover:text-primary'>
+                  {adjacent.next.title || adjacent.next.slug}
+                </span>
+              </Link>
+            )}
+          </nav>
         )}
 
         <PostComments slug={slug} />

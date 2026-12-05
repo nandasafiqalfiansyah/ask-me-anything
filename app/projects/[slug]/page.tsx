@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, ChevronRight } from 'lucide-react'
 
 import { formatDate } from '@/lib/utils'
 import { getSiteUrl, SITE_NAME } from '@/lib/site'
-import { buildSeoDescription, toAbsoluteSeoImage } from '@/lib/seo'
+import { buildSeoDescription, buildSeoTitle, toAbsoluteSeoImage } from '@/lib/seo'
 import MDXContent from '@/components/mdx-content'
 import {
   getProjectBySlug,
@@ -40,6 +40,7 @@ export async function generateMetadata({
   const { title, summary, image, author, publishedAt, tags } = project.metadata
   const siteUrl = getSiteUrl()
   const canonicalPath = `/projects/${params.slug}`
+  const seoTitle = buildSeoTitle(title, params.slug)
   const seoDescription = buildSeoDescription(
     summary,
     project.content,
@@ -48,7 +49,7 @@ export async function generateMetadata({
   const ogImageUrl = toAbsoluteSeoImage(image, siteUrl)
 
   return {
-    title,
+    title: seoTitle,
     description: seoDescription,
     keywords: tags && tags.length > 0 ? tags : undefined,
     authors: author ? [{ name: author, url: siteUrl }] : [{ name: SITE_NAME, url: siteUrl }],
@@ -99,7 +100,7 @@ export default async function Project({
     getPageViewCount(`project-${slug}`),
     getProjects().catch(() => [])
   ])
-  const otherProjects = allProjects.filter(p => p.slug !== slug).slice(0, 3)
+  const otherProjects = allProjects.filter(p => p.slug !== slug).slice(0, 6)
 
   const siteUrl = getSiteUrl()
   const projectUrl = `${siteUrl}/projects/${encodeURIComponent(slug)}`
@@ -156,7 +157,7 @@ export default async function Project({
   }
 
   return (
-    <section className='pb-24 pt-32'>
+    <article className='pb-24 pt-32'>
       <script
         type='application/ld+json'
         dangerouslySetInnerHTML={{
@@ -265,6 +266,6 @@ export default async function Project({
           </section>
         )}
       </div>
-    </section>
+    </article>
   )
 }

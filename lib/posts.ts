@@ -251,6 +251,30 @@ export async function getRelatedPosts(
     .map(item => item.candidate)
 }
 
+export async function getAdjacentPosts(currentSlug: string): Promise<{
+  prev: PostMetadata | null
+  next: PostMetadata | null
+}> {
+  const allPosts = await getPostsForSitemap().catch(() => [])
+  if (allPosts.length <= 1) return { prev: null, next: null }
+
+  const idx = allPosts.findIndex(p => p.slug === currentSlug)
+  if (idx === -1) {
+    return { prev: allPosts[0] ?? null, next: allPosts[1] ?? null }
+  }
+
+  const prev = allPosts[(idx - 1 + allPosts.length) % allPosts.length]
+  const next = allPosts[(idx + 1) % allPosts.length]
+
+  return {
+    prev: prev && prev.slug !== currentSlug ? prev : null,
+    next:
+      next && next.slug !== currentSlug && next.slug !== prev?.slug
+        ? next
+        : null
+  }
+}
+
 export function getPostMetadata(filepath: string): PostMetadata {
   const slug = filepath.replace(/\.mdx$/, '')
   const filePath = path.join(rootDirectory, filepath)

@@ -2,6 +2,7 @@
 
 import { JSX, useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ArrowUp, Mail, ShieldCheck, UserCheck } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
 import { useLanguage } from '@/lib/language-context'
@@ -67,6 +68,7 @@ const socialLinks: SocialLink[] = [
 ]
 
 export default function Footer() {
+  const router = useRouter()
   const [user, setUser] = useState<any>(null)
   const [ready, setReady] = useState(false)
   const { t } = useLanguage()
@@ -149,25 +151,12 @@ export default function Footer() {
             >
               {t('privacy_policy')}
             </Link>
-            <span aria-hidden>·</span>
-            <a
-              href='/rss.xml'
-              className='transition-colors hover:text-foreground'
-            >
-              RSS
-            </a>
-            <span aria-hidden>·</span>
-            <a
-              href='/sitemap.xml'
-              className='transition-colors hover:text-foreground'
-            >
-              Sitemap
-            </a>
             {ready && (
               <>
                 <span aria-hidden>·</span>
-                <Link
-                  href={user ? '/dashboard' : '/login'}
+                <button
+                  type='button'
+                  onClick={() => router.push(user ? '/dashboard' : '/login')}
                   className='inline-flex items-center gap-1 transition-colors hover:text-foreground'
                 >
                   {user ? (
@@ -181,7 +170,7 @@ export default function Footer() {
                       <span>Admin</span>
                     </>
                   )}
-                </Link>
+                </button>
               </>
             )}
           </nav>
@@ -200,6 +189,7 @@ export default function Footer() {
                 className='inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-card text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-muted hover:text-foreground'
               >
                 <item.icon className='h-4 w-4' />
+                <span className='sr-only'>{item.name}</span>
               </a>
             ))}
           </div>

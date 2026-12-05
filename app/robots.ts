@@ -14,7 +14,8 @@ export default function robots(): MetadataRoute.Robots {
           '/sitemap.xml',
           '/posts/sitemap.xml',
           '/rss.xml',
-          '/feed.xml'
+          '/feed.xml',
+          '/llms.txt'
         ],
         disallow: ['/dashboard', '/dashboard/', '/login', '/api/']
       }

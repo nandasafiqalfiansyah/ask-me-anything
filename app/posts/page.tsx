@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     }
   },
   openGraph: {
-    title: 'Blog & Artikel Software Engineering | Nanda Safiq Alfiansyah',
+    title: 'Blog & Artikel Software Engineering | NDAV',
     description:
       'Baca kumpulan artikel teknis, panduan Next.js, TypeScript, arsitektur backend, AI, dan praktik pengembangan web modern.',
     type: 'website',
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Blog & Artikel Software Engineering | Nanda Safiq Alfiansyah',
+    title: 'Blog & Artikel Software Engineering | NDAV',
     description:
       'Artikel teknis seputar Next.js, TypeScript, backend skalabel, dan rekayasa perangkat lunak modern.',
     images: ['/opengraph-image']
@@ -68,7 +68,7 @@ export default async function PostsPage() {
         mainEntity: {
           '@type': 'ItemList',
           numberOfItems: posts.length,
-          itemListElement: posts.map((post, index) => ({
+          itemListElement: posts.slice(0, 20).map((post, index) => ({
             '@type': 'ListItem',
             position: index + 1,
             url: `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
@@ -120,12 +120,6 @@ export default async function PostsPage() {
               >
                 Arsip Lengkap Artikel ({posts.length})
               </h2>
-              <a
-                href='/rss.xml'
-                className='font-mono text-xs text-muted-foreground transition-colors hover:text-foreground'
-              >
-                RSS Feed →
-              </a>
             </div>
             <nav aria-label='Arsip semua artikel blog'>
               <ol className='grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2'>

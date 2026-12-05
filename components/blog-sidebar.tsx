@@ -10,7 +10,6 @@ import {
   ArrowRight,
   Award,
   Bookmark,
-  Rss,
   X
 } from 'lucide-react'
 
@@ -321,34 +320,19 @@ export default function BlogSidebar({
       </div>
 
       {/* 5. Footer Navigation */}
-      <div className='space-y-2 border-t border-border/60 pt-4 text-[0.7rem] text-muted-foreground/80'>
+      <nav
+        aria-label='Navigasi cepat situs'
+        className='space-y-2 border-t border-border/60 pt-4 text-[0.7rem] text-muted-foreground/80'
+      >
         <div className='flex flex-wrap gap-x-3 gap-y-1'>
           <Link href='/' className='transition-colors hover:text-foreground'>Beranda</Link>
           <Link href='/projects' className='transition-colors hover:text-foreground'>Proyek</Link>
           <Link href='/certificate' className='transition-colors hover:text-foreground'>Sertifikat</Link>
           <Link href='/privacy' className='transition-colors hover:text-foreground'>Privasi</Link>
           <Link href='/contact' className='transition-colors hover:text-foreground'>Kontak</Link>
-          <Link href='/dashboard' className='transition-colors hover:text-foreground'>Admin</Link>
-          <a
-            href='/rss.xml'
-            target='_blank'
-            rel='noopener noreferrer'
-            className='inline-flex items-center gap-1 transition-colors hover:text-foreground'
-          >
-            <Rss className='h-3 w-3' />
-            <span>RSS</span>
-          </a>
-          <a
-            href='/posts/sitemap.xml'
-            target='_blank'
-            rel='noopener noreferrer'
-            className='transition-colors hover:text-foreground'
-          >
-            Blog XML
-          </a>
         </div>
         <p>© 2026 Nanda Safiq Alfiansyah</p>
-      </div>
+      </nav>
     </aside>
   )
 }

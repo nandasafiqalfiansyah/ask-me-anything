@@ -87,9 +87,13 @@ export default function PostShare({ title, slug }: PostShareProps) {
     }
   }
 
-  const postUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/posts/${slug}`
-    : `/posts/${slug}`
+  const defaultOrigin = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://ndav.my.id'
+  ).replace(/\/$/, '')
+  const postUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/posts/${slug}`
+      : `${defaultOrigin}/posts/${slug}`
 
   const encodedUrl = encodeURIComponent(postUrl)
   const encodedTitle = encodeURIComponent(title)
@@ -169,11 +173,13 @@ export default function PostShare({ title, slug }: PostShareProps) {
             key={link.name}
             href={link.url}
             target='_blank'
-            rel='noopener noreferrer'
-            title={link.name}
+            rel='nofollow noopener noreferrer'
+            title={`Bagikan ke ${link.name}`}
+            aria-label={`Bagikan ke ${link.name}`}
             className='inline-flex items-center justify-center rounded-full border border-border/60 p-2.5 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary'
           >
             {link.icon}
+            <span className='sr-only'>Bagikan ke {link.name}</span>
           </a>
         ))}
         <button

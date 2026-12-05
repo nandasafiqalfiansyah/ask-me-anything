@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     canonical: '/certificate'
   },
   openGraph: {
-    title: 'Sertifikat & Lisensi Profesional | Nanda Safiq Alfiansyah',
+    title: 'Sertifikat & Lisensi Profesional | NDAV',
     description:
       'Katalog lengkap sertifikat keahlian, kredensial terverifikasi, dan lisensi Software Engineering, Cloud, dan AI.',
     type: 'website',
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Sertifikat & Lisensi Profesional | Nanda Safiq Alfiansyah',
+    title: 'Sertifikat & Lisensi Profesional | NDAV',
     description:
       'Lihat sertifikasi resmi Software Engineering, Cloud, dan AI beserta tautan verifikasi penerbit.',
     images: ['/opengraph-image']

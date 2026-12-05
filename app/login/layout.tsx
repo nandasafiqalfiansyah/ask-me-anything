@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Login Admin',
+  title: 'Admin Login',
+  description:
+    'Halaman masuk administrator portofolio Nanda Safiq Alfiansyah untuk pengelolaan artikel, proyek, sertifikasi, dan invoice.',
   robots: {
     index: false,
-    follow: false,
-    nocache: true
+    follow: false
   }
 }
 

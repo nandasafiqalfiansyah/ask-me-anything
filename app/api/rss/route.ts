@@ -7,24 +7,21 @@ import {
   toValidDate,
   wrapCdata
 } from '@/lib/xml'
+import {
+  createCompressedXmlResponse,
+  createXmlHeadResponse
+} from '@/lib/xmlResponse'
 
-// ISR Edge cache for 5 minutes so Vercel serves HIT (<50ms) to crawlers & readers
-export const revalidate = 300
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
 
-const RSS_HEADERS = {
-  'Content-Type': 'application/rss+xml; charset=utf-8',
-  'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600',
-  'X-Content-Type-Options': 'nosniff'
-}
+const RSS_CONTENT_TYPE = 'application/rss+xml; charset=utf-8'
 
 export async function HEAD() {
-  return new Response(null, {
-    status: 200,
-    headers: RSS_HEADERS
-  })
+  return createXmlHeadResponse({ contentType: RSS_CONTENT_TYPE })
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const siteUrl = getSiteUrl()
   const posts = await getPostsForSitemap().catch(() => [])
 
@@ -97,8 +94,7 @@ ${itemsXml}
 </rss>
 `
 
-  return new Response(xml, {
-    status: 200,
-    headers: RSS_HEADERS
+  return createCompressedXmlResponse(xml, request, {
+    contentType: RSS_CONTENT_TYPE
   })
 }

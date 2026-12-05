@@ -11,7 +11,7 @@ export default function NotFound() {
     <section className='pb-24 pt-40'>
       <div className='mx-auto min-h-full w-full max-w-6xl px-4 sm:px-6 sm:py-24 md:grid md:place-items-center'>
         <div className='mx-auto max-w-max'>
-          <main className='sm:flex'>
+          <div className='sm:flex'>
             <p className='text-4xl font-bold tracking-tight text-muted-foreground sm:text-5xl'>
               404
             </p>
@@ -34,7 +34,7 @@ export default function NotFound() {
                 </Link>
               </div>
             </div>
-          </main>
+          </div>
         </div>
       </div>
     </section>

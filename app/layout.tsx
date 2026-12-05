@@ -8,6 +8,7 @@ import {
   SITE_DESCRIPTION,
   SITE_KEYWORDS,
   SITE_NAME,
+  SITE_SHORT_NAME,
   SITE_TITLE
 } from '@/lib/site'
 import { cn } from '@/lib/utils'
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default: SITE_TITLE,
-    template: `%s | ${SITE_NAME}`
+    template: `%s | ${SITE_SHORT_NAME}`
   },
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
@@ -96,15 +97,9 @@ export const metadata: Metadata = {
       }
     : {}),
   icons: {
-    icon: [
-      { url: '/icon', sizes: '32x32', type: 'image/png' },
-      { url: '/images/macos-logo.jpg', sizes: '512x512', type: 'image/jpeg' }
-    ],
+    icon: [{ url: '/icon', sizes: '32x32', type: 'image/png' }],
     shortcut: '/icon',
-    apple: [
-      { url: '/apple-icon', sizes: '180x180', type: 'image/png' },
-      { url: '/images/macos-logo.jpg', sizes: '512x512', type: 'image/jpeg' }
-    ]
+    apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }]
   }
 }
 
@@ -134,7 +129,7 @@ const rootJsonLd = {
       name: SITE_NAME,
       alternateName: 'NDAV',
       url: siteUrl,
-      image: `${siteUrl}/images/macos-logo.jpg`,
+      image: `${siteUrl}/images/authors/ndav.png`,
       email: 'mailto:nandasafiqalfiansyah@gmail.com',
       jobTitle: 'Software Engineer',
       description: SITE_DESCRIPTION,

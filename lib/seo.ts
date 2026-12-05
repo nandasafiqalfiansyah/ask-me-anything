@@ -26,6 +26,17 @@ export function truncateAtWordBoundary(text: string, maxLength: number): string 
   return `${cut.replace(/[.,;:!?-]+$/, '').trim()}…`
 }
 
+export function buildSeoTitle(
+  rawTitle?: string | null,
+  fallback = 'Artikel Teknis',
+  maxLength = 51
+): string {
+  const clean = (rawTitle || '').replace(/[`*_~]+/g, '').replace(/\s+/g, ' ').trim()
+  const base = clean || fallback
+  if (base.length <= maxLength) return base
+  return truncateAtWordBoundary(base, maxLength)
+}
+
 export function buildSeoDescription(
   summary?: string | null,
   content?: string | null,
