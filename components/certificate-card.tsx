@@ -339,15 +339,14 @@ const CertificateCard = memo(function CertificateCard({
             )}
 
             {cert.certificate_url && (
-              <a
-                href={cert.certificate_url}
-                target='_blank'
-                rel='noopener noreferrer'
+              <button
+                type='button'
+                onClick={openDefault}
                 className='inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/50 px-2 py-1 text-[0.7rem] font-medium text-muted-foreground transition-colors hover:text-foreground'
               >
                 <span>Verifikasi penerbit</span>
                 <ExternalLink className='h-3 w-3' />
-              </a>
+              </button>
             )}
           </div>
         </div>

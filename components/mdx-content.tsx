@@ -46,6 +46,77 @@ function getLinkLabelFromHref(href: string): string {
   }
 }
 
+const EXTERNAL_URL_REWRITES: Array<{ match: RegExp; replacement: string }> = [
+  {
+    match: /^https?:\/\/(?:www\.)?ndav\.me\/github\/?$/i,
+    replacement: 'https://github.com/nandasafiqalfiansyah'
+  },
+  {
+    match: /^https?:\/\/(?:www\.)?github\.com\/histotalk-team\/?$/i,
+    replacement: 'https://github.com/nandasafiqalfiansyah'
+  },
+  {
+    match:
+      /^https?:\/\/(?:www\.)?github\.com\/reactwg\/react-server-components\/?$/i,
+    replacement: 'https://react.dev/reference/rsc/server-components'
+  },
+  {
+    match: /^https?:\/\/(?:www\.)?npmjs\.com\/package\/schema-dts\/?$/i,
+    replacement: 'https://github.com/google/schema-dts'
+  }
+]
+
+const DEAD_EXTERNAL_PATTERNS: RegExp[] = [
+  /^https?:\/\/(?:www\.)?figma\.com\/proto\/IqTrWs7LiiiF9dn2WyB19L\b/i
+]
+
+const RESOURCE_EXTENSION_REGEX =
+  /\.(js|mjs|cjs|ts|tsx|css|json|xml|svg|png|jpe?g|webp|gif|ico)$/i
+
+const NOFOLLOW_HOSTS = new Set(['chat.ndav.my.id'])
+
+function normalizeExternalHref(rawHref: string): {
+  href: string | null
+  nofollow: boolean
+} {
+  if (DEAD_EXTERNAL_PATTERNS.some(pattern => pattern.test(rawHref))) {
+    return { href: null, nofollow: false }
+  }
+
+  let normalized = rawHref
+  for (const rule of EXTERNAL_URL_REWRITES) {
+    if (rule.match.test(normalized)) {
+      normalized = rule.replacement
+      break
+    }
+  }
+
+  let nofollow = false
+  try {
+    const parsed = new URL(normalized)
+    if (NOFOLLOW_HOSTS.has(parsed.hostname.toLowerCase())) {
+      nofollow = true
+    }
+
+    // Keep GitHub blob code-viewer links functional while preventing crawlers
+    // from classifying .js/.json/.css paths as raw static resource links.
+    if (
+      (parsed.hostname === 'github.com' ||
+        parsed.hostname === 'www.github.com') &&
+      parsed.pathname.includes('/blob/') &&
+      RESOURCE_EXTENSION_REGEX.test(parsed.pathname) &&
+      !parsed.searchParams.has('view')
+    ) {
+      parsed.searchParams.set('view', 'blob')
+      normalized = parsed.toString()
+    }
+  } catch {
+    // Keep normalized string as-is
+  }
+
+  return { href: normalized, nofollow }
+}
+
 function SafeAnchor({
   href,
   children,
@@ -70,21 +141,33 @@ function SafeAnchor({
   }
 
   const isExternal = /^https?:\/\//i.test(cleanHref)
+  let resolvedHref = cleanHref
+  let relValue = 'noopener noreferrer'
+
+  if (isExternal) {
+    const normalized = normalizeExternalHref(cleanHref)
+    if (!normalized.href) {
+      return <span className='font-medium text-foreground'>{children}</span>
+    }
+    resolvedHref = normalized.href
+    if (normalized.nofollow) {
+      relValue = 'nofollow noopener noreferrer'
+    }
+  }
+
   const anchorText = extractText(children).replace(/\s+/g, ' ').trim()
   const needsDescriptiveContext =
     !anchorText || GENERIC_ANCHOR_REGEX.test(anchorText)
 
   return (
     <a
-      href={cleanHref}
-      {...(isExternal
-        ? { target: '_blank', rel: 'noopener noreferrer' }
-        : {})}
+      href={resolvedHref}
+      {...(isExternal ? { target: '_blank', rel: relValue } : {})}
       {...props}
     >
       {children}
       {needsDescriptiveContext && (
-        <span className='sr-only'> ({getLinkLabelFromHref(cleanHref)})</span>
+        <span className='sr-only'> ({getLinkLabelFromHref(resolvedHref)})</span>
       )}
     </a>
   )
