@@ -6,7 +6,7 @@ import type { Invoice } from '../route'
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || 'Nanda Safiq'
 const SITE_SUBTITLE = 'Full Stack Developer & Digital Creator'
 const SITE_EMAIL = 'nandasafiqalfiansyah@gmail.com'
-const SITE_URL = 'https://nandasafiqalfiansyah.vercel.app'
+const SITE_URL = 'https://ndav.my.id'
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('id-ID', {
