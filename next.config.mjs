@@ -1,7 +1,7 @@
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js'
 
 /** @type {(phase: string) => import('next').NextConfig} */
-const nextConfig = (phase) => ({
+const nextConfig = phase => ({
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? 'build/.next-dev' : '.next',
   output: 'standalone',
   images: {
@@ -47,11 +47,21 @@ const nextConfig = (phase) => ({
         hostname: 'res.cloudinary.com',
         port: '',
         pathname: '/**'
+      },
+      {
+        protocol: 'https',
+        hostname: 'fw-fileupload-id.s3.ap-southeast-1.amazonaws.com',
+        port: '',
+        pathname: '/**'
       }
     ]
   },
   experimental: {
-    optimizePackageImports: ['lucide-react', '@radix-ui/react-icons', 'framer-motion']
+    optimizePackageImports: [
+      'lucide-react',
+      '@radix-ui/react-icons',
+      'framer-motion'
+    ]
   },
   async rewrites() {
     return {

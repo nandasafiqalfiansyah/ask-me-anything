@@ -32,6 +32,7 @@ export default function Header() {
     { href: '/projects', label: t('nav_projects') },
     { href: '/posts', label: t('nav_blog') },
     { href: '/certificate', label: t('nav_certificates') },
+    { href: '/order', label: t('nav_services') },
     { href: '/contact', label: t('nav_contact') }
   ]
 
@@ -39,7 +40,7 @@ export default function Header() {
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
         scrolled
-          ? 'border-b border-border/50 bg-background/80 py-3 backdrop-blur-xl shadow-xs'
+          ? 'shadow-xs border-b border-border/50 bg-background/80 py-3 backdrop-blur-xl'
           : 'bg-transparent py-5'
       }`}
     >
@@ -50,13 +51,13 @@ export default function Header() {
           className='group flex items-center gap-3 tracking-tight text-foreground transition-transform active:scale-95'
         >
           <MacLogo size='sm' interactive={false} />
-          <span className='font-serif text-base sm:text-lg font-bold tracking-tight'>
+          <span className='font-serif text-base font-bold tracking-tight sm:text-lg'>
             NDAV
           </span>
         </Link>
 
         {/* Desktop Navigation */}
-        <div className='hidden items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-xs backdrop-blur-md md:flex'>
+        <div className='shadow-xs hidden items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 backdrop-blur-md md:flex'>
           {navItems.map(item => {
             const isActive =
               item.href === '/'
@@ -69,7 +70,7 @@ export default function Header() {
                 href={item.href}
                 className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                   isActive
-                    ? 'text-foreground font-semibold'
+                    ? 'font-semibold text-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -125,7 +126,7 @@ export default function Header() {
                         href={item.href}
                         className={`flex items-center justify-between rounded-xl px-4 py-2.5 font-medium transition-colors ${
                           isActive
-                            ? 'bg-muted text-foreground font-semibold'
+                            ? 'bg-muted font-semibold text-foreground'
                             : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                         }`}
                       >

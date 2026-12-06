@@ -12,7 +12,12 @@ export interface LanguageOption {
 }
 
 export const LANGUAGES: LanguageOption[] = [
-  { code: 'id', label: 'Indonesian', nativeName: 'Bahasa Indonesia', flag: '🇮🇩' },
+  {
+    code: 'id',
+    label: 'Indonesian',
+    nativeName: 'Bahasa Indonesia',
+    flag: '🇮🇩'
+  },
   { code: 'en', label: 'English', nativeName: 'English', flag: '🇬🇧' },
   { code: 'ja', label: 'Japanese', nativeName: '日本語', flag: '🇯🇵' }
 ]
@@ -24,6 +29,7 @@ export const translations = {
     nav_projects: 'Proyek',
     nav_blog: 'Blog',
     nav_certificates: 'Sertifikat',
+    nav_services: 'Layanan',
     nav_contact: 'Kontak',
 
     // Hero / Intro
@@ -87,7 +93,8 @@ export const translations = {
     skills_view_chips: 'Chips',
     skills_search_placeholder: 'Cari teknologi / stack...',
     skills_no_match: 'Tidak ada teknologi yang cocok dengan filter',
-    skills_no_match_sub: 'Coba ubah kata kunci pencarian atau pilih kategori lain.',
+    skills_no_match_sub:
+      'Coba ubah kata kunci pencarian atau pilih kategori lain.',
     skills_reset_filters: 'Reset Filter',
     skills_verified_stack: 'Stack Terverifikasi',
     skills_footer_note:
@@ -120,7 +127,8 @@ export const translations = {
     cert_download_pdf: 'Unduh PDF',
     cert_copy_id: 'Salin ID',
     cert_id_copied: 'ID Tersalin!',
-    cert_mobile_pdf_tip: 'Tampilan PDF resmi yang kompatibel untuk smartphone & desktop',
+    cert_mobile_pdf_tip:
+      'Tampilan PDF resmi yang kompatibel untuk smartphone & desktop',
 
     // Posts & Search
     posts_all_articles: 'Semua Artikel',
@@ -142,7 +150,8 @@ export const translations = {
     newsletter_placeholder: 'Masukkan alamat email Anda...',
     newsletter_btn_submitting: 'Mendaftar...',
     newsletter_btn_subscribe: 'Langganan',
-    newsletter_disclaimer: 'Bebas spam. Berhenti berlangganan kapan saja dengan satu klik.',
+    newsletter_disclaimer:
+      'Bebas spam. Berhenti berlangganan kapan saja dengan satu klik.',
     newsletter_success: 'Terima kasih telah berlangganan!',
     newsletter_error: 'Terjadi kesalahan! Silakan coba lagi.',
 
@@ -170,8 +179,10 @@ export const translations = {
     privacy_sec2_desc:
       'Kami dapat mengumpulkan informasi kontak yang Anda berikan secara sukarela (seperti nama, email, dan isi pesan) semata-mata untuk membalas pertanyaan atau komunikasi Anda.',
     privacy_sec2_li1: 'Data Identitas mencakup nama depan dan nama belakang.',
-    privacy_sec2_li2: 'Data Kontak mencakup alamat email dan nomor kontak opsional.',
-    privacy_sec2_li3: 'Data Teknis mencakup jenis peramban (browser) dan interaksi umum di situs.',
+    privacy_sec2_li2:
+      'Data Kontak mencakup alamat email dan nomor kontak opsional.',
+    privacy_sec2_li3:
+      'Data Teknis mencakup jenis peramban (browser) dan interaksi umum di situs.',
     privacy_sec3_title: 'Penggunaan Cookies',
     privacy_sec3_desc:
       'Situs ini menggunakan preferensi lokal (seperti preferensi tema gelap/terang dan bahasa) untuk memastikan kenyamanan navigasi Anda.',
@@ -229,6 +240,7 @@ export const translations = {
     nav_projects: 'Projects',
     nav_blog: 'Blog',
     nav_certificates: 'Certificates',
+    nav_services: 'Services',
     nav_contact: 'Contact',
 
     // Hero / Intro
@@ -292,7 +304,8 @@ export const translations = {
     skills_view_chips: 'Chips',
     skills_search_placeholder: 'Search tech...',
     skills_no_match: 'No technologies match your filter',
-    skills_no_match_sub: 'Try changing the search query or selecting a different category.',
+    skills_no_match_sub:
+      'Try changing the search query or selecting a different category.',
     skills_reset_filters: 'Reset Filters',
     skills_verified_stack: 'Verified Stack',
     skills_footer_note:
@@ -325,7 +338,8 @@ export const translations = {
     cert_download_pdf: 'Download PDF',
     cert_copy_id: 'Copy ID',
     cert_id_copied: 'ID Copied!',
-    cert_mobile_pdf_tip: 'Official PDF document compatible with mobile & desktop',
+    cert_mobile_pdf_tip:
+      'Official PDF document compatible with mobile & desktop',
 
     // Posts & Search
     posts_all_articles: 'All Articles',
@@ -347,7 +361,8 @@ export const translations = {
     newsletter_placeholder: 'Enter your email...',
     newsletter_btn_submitting: 'Joining...',
     newsletter_btn_subscribe: 'Subscribe',
-    newsletter_disclaimer: 'No spam ever. Unsubscribe at any time with a single click.',
+    newsletter_disclaimer:
+      'No spam ever. Unsubscribe at any time with a single click.',
     newsletter_success: 'Thank you for subscribing!',
     newsletter_error: 'An error occurred! Please try again.',
 
@@ -375,8 +390,10 @@ export const translations = {
     privacy_sec2_desc:
       'We may collect voluntary contact data (such as name, email, and message content) solely to respond to your inquiries and requests.',
     privacy_sec2_li1: 'Identity Data includes first name and last name.',
-    privacy_sec2_li2: 'Contact Data includes email address and message contents.',
-    privacy_sec2_li3: 'Technical Data includes general browser and device configuration.',
+    privacy_sec2_li2:
+      'Contact Data includes email address and message contents.',
+    privacy_sec2_li3:
+      'Technical Data includes general browser and device configuration.',
     privacy_sec3_title: 'Use of Cookies',
     privacy_sec3_desc:
       'This website uses local browser storage for theme and language preference caching.',
@@ -434,6 +451,7 @@ export const translations = {
     nav_projects: 'プロジェクト',
     nav_blog: 'ブログ',
     nav_certificates: '資格・認定',
+    nav_services: 'サービス',
     nav_contact: 'お問い合わせ',
 
     // Hero / Intro
@@ -461,8 +479,7 @@ export const translations = {
     sec_experience_sub:
       '技術リーダーシップ、ソフトウェア開発、AIイノベーションの実績。',
     sec_education: '学歴・認定資格',
-    sec_education_sub:
-      '大学での専攻、Google Bangkitプログラム、専門認定資格。',
+    sec_education_sub: '大学での専攻、Google Bangkitプログラム、専門認定資格。',
     sec_recent_posts: '最新の記事・技術ブログ',
     sec_recent_posts_sub:
       'フルスタック設計、機械学習パイプライン、システム開発に関する技術考察。',
@@ -497,7 +514,8 @@ export const translations = {
     skills_view_chips: 'バッジ',
     skills_search_placeholder: '技術を検索...',
     skills_no_match: '該当する技術が見つかりません',
-    skills_no_match_sub: '検索キーワードを変更するか、別のカテゴリーを選択してください。',
+    skills_no_match_sub:
+      '検索キーワードを変更するか、別のカテゴリーを選択してください。',
     skills_reset_filters: 'フィルターをリセット',
     skills_verified_stack: '実務検証済みスタック',
     skills_footer_note:
@@ -552,7 +570,8 @@ export const translations = {
     newsletter_placeholder: 'メールアドレスを入力...',
     newsletter_btn_submitting: '登録中...',
     newsletter_btn_subscribe: '購読する',
-    newsletter_disclaimer: 'スパムはありません。いつでもワンクリックで解除できます。',
+    newsletter_disclaimer:
+      'スパムはありません。いつでもワンクリックで解除できます。',
     newsletter_success: 'ご登録ありがとうございます！',
     newsletter_error: 'エラーが発生しました。もう一度お試しください。',
 
@@ -565,7 +584,8 @@ export const translations = {
     contact_message_placeholder: 'お問い合わせ内容を入力してください...',
     contact_submit_btn: 'メッセージを送信',
     contact_submitting_btn: '送信中...',
-    contact_privacy_agreement: '送信することで、以下に同意したものとみなされます:',
+    contact_privacy_agreement:
+      '送信することで、以下に同意したものとみなされます:',
     contact_privacy_link: 'プライバシーポリシー',
     contact_success: 'メッセージが正常に送信されました！',
     contact_error: '送信に失敗しました。もう一度お試しください。',
@@ -644,18 +664,25 @@ interface LanguageContextType {
   switchEffectLang: Language | null
 }
 
-const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
+const LanguageContext = createContext<LanguageContextType | undefined>(
+  undefined
+)
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // Default to Indonesian ('id') as requested
   const [language, setLanguageState] = useState<Language>('id')
   const [mounted, setMounted] = useState(false)
-  const [switchEffectLang, setSwitchEffectLang] = useState<Language | null>(null)
+  const [switchEffectLang, setSwitchEffectLang] = useState<Language | null>(
+    null
+  )
 
   useEffect(() => {
     setMounted(true)
     const savedLang = localStorage.getItem('portfolio_lang') as Language
-    if (savedLang && (savedLang === 'id' || savedLang === 'en' || savedLang === 'ja')) {
+    if (
+      savedLang &&
+      (savedLang === 'id' || savedLang === 'en' || savedLang === 'ja')
+    ) {
       setLanguageState(savedLang)
     }
   }, [])
@@ -673,7 +700,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, switchEffectLang }}>
+    <LanguageContext.Provider
+      value={{ language, setLanguage, t, switchEffectLang }}
+    >
       {children}
     </LanguageContext.Provider>
   )
