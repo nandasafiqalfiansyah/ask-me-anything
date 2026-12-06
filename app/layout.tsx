@@ -17,8 +17,7 @@ import './globals.css'
 import Providers from '@/components/providers'
 import Header from '@/components/header'
 import Footer from '@/components/footer'
-import AIChatAssistant from '@/components/ai-chat-assistant'
-import PageViewTracker from '@/components/page-view-tracker'
+import GlobalWidgets from '@/components/global-widgets'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -183,8 +182,7 @@ export default function RootLayout({
           <Header />
           <main className='grow'>{children}</main>
           <Footer />
-          <AIChatAssistant />
-          <PageViewTracker />
+          <GlobalWidgets />
           <Analytics />
         </Providers>
       </body>

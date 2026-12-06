@@ -12,7 +12,9 @@ export default function WaveDotsBackground() {
     const context = canvas?.getContext('2d')
     if (!canvas || !context) return
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
     const pointer = { x: -1000, y: -1000 }
     let spacing = window.innerWidth < 640 ? 23 : 30
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -21,6 +23,7 @@ export default function WaveDotsBackground() {
     let frame = 0
     let elapsed = 0
     let lastFrame = 0
+    let pageVisible = !document.hidden
 
     const resize = () => {
       width = window.innerWidth
@@ -35,8 +38,13 @@ export default function WaveDotsBackground() {
     }
 
     const draw = (timestamp: number, animate: boolean) => {
-      if (!reducedMotion && animate && timestamp - lastFrame < 32) {
-        frame = window.requestAnimationFrame(nextTimestamp => draw(nextTimestamp, true))
+      if (!pageVisible) return
+      // 20 FPS is visually smooth for this subtle ambient effect while keeping
+      // canvas work low on laptops and mobile devices.
+      if (!reducedMotion && animate && timestamp - lastFrame < 50) {
+        frame = window.requestAnimationFrame(nextTimestamp =>
+          draw(nextTimestamp, true)
+        )
         return
       }
       lastFrame = timestamp
@@ -54,13 +62,18 @@ export default function WaveDotsBackground() {
           const x = column * spacing + spacing * 0.5
           const baseY = row * spacing + spacing * 0.5
           const phase = column * 0.24 + elapsed * 1.15 + Math.sin(row * 0.12)
-          const wave = Math.sin(phase) * 4.2 + Math.sin(row * 0.2 - elapsed * 0.78) * 2.1
+          const wave =
+            Math.sin(phase) * 4.2 + Math.sin(row * 0.2 - elapsed * 0.78) * 2.1
           const dx = x - pointer.x
           const dy = baseY - pointer.y
           const distance = Math.sqrt(dx * dx + dy * dy)
           const influence = Math.max(0, 1 - distance / influenceRadius)
           const y = baseY + wave - influence * 7
-          const opacity = (dark ? 0.17 : 0.11) + Math.max(0, Math.sin(column * 0.26 - row * 0.19 + elapsed * 0.8)) * (dark ? 0.1 : 0.055) + influence * 0.16
+          const opacity =
+            (dark ? 0.17 : 0.11) +
+            Math.max(0, Math.sin(column * 0.26 - row * 0.19 + elapsed * 0.8)) *
+              (dark ? 0.1 : 0.055) +
+            influence * 0.16
           const radius = 1.25 + influence * 0.5
           context.beginPath()
           context.arc(x, y, radius, 0, Math.PI * 2)
@@ -69,7 +82,10 @@ export default function WaveDotsBackground() {
         }
       }
 
-      if (!reducedMotion && animate) frame = window.requestAnimationFrame(nextTimestamp => draw(nextTimestamp, true))
+      if (!reducedMotion && animate)
+        frame = window.requestAnimationFrame(nextTimestamp =>
+          draw(nextTimestamp, true)
+        )
     }
 
     const onPointerMove = (event: PointerEvent) => {
@@ -83,19 +99,43 @@ export default function WaveDotsBackground() {
       if (reducedMotion) draw(0, false)
     }
 
+    const startAnimation = () => {
+      if (!reducedMotion && pageVisible) {
+        window.cancelAnimationFrame(frame)
+        frame = window.requestAnimationFrame(timestamp => draw(timestamp, true))
+      }
+    }
+    const onVisibilityChange = () => {
+      pageVisible = !document.hidden
+      if (pageVisible) {
+        draw(performance.now(), false)
+        startAnimation()
+      } else {
+        window.cancelAnimationFrame(frame)
+      }
+    }
+
     resize()
-    if (!reducedMotion) frame = window.requestAnimationFrame(timestamp => draw(timestamp, true))
+    startAnimation()
     window.addEventListener('resize', resize, { passive: true })
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('pointerleave', onPointerLeave)
+    document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
       window.cancelAnimationFrame(frame)
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerleave', onPointerLeave)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [resolvedTheme])
 
-  return <canvas ref={canvasRef} aria-hidden='true' className='pointer-events-none fixed inset-0 -z-10' />
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden='true'
+      className='pointer-events-none fixed inset-0 -z-10'
+    />
+  )
 }

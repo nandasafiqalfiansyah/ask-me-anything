@@ -119,7 +119,10 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
   return getPostBySlugFromFiles(slug)
 }
 
-export async function getPosts(limit?: number): Promise<PostMetadata[]> {
+export async function getPosts(
+  limit?: number,
+  options?: { fallbackToFiles?: boolean }
+): Promise<PostMetadata[]> {
   if (hasSupabaseServerConfig()) {
     try {
       const timeoutPromise = new Promise<any[]>((_, reject) =>
@@ -128,8 +131,11 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
           2500
         )
       )
-      const rows = await Promise.race([listPostsFromDb(), timeoutPromise])
-      const postList = limit ? rows.slice(0, limit) : rows
+      const rows = await Promise.race([
+        listPostsFromDb({ includeContent: false, limit }),
+        timeoutPromise
+      ])
+      const postList = rows
       const slugs = postList.map(post => post.slug)
       const [viewsMap, commentsMap, likesData] = await Promise.all([
         getPostViewsMap(slugs),
@@ -150,6 +156,8 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
       }))
     } catch (error) {
       console.error('Error fetching posts from Supabase:', error)
+      // For surfaces that must never show bundled sample posts as current data.
+      if (options?.fallbackToFiles === false) return []
     }
   }
 

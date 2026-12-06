@@ -65,10 +65,10 @@ export function hasSupabaseServerConfig(): boolean {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   return Boolean(
     url &&
-      key &&
-      url.startsWith('https://') &&
-      !url.includes('placeholder') &&
-      key !== 'placeholder'
+    key &&
+    url.startsWith('https://') &&
+    !url.includes('placeholder') &&
+    key !== 'placeholder'
   )
 }
 
@@ -101,14 +101,25 @@ export function toApiPost(row: DbPost): PostApiItem {
 
 export async function listPostsFromDb(options?: {
   includeDrafts?: boolean
+  /** Omit full Markdown bodies when rendering post cards or lists. */
+  includeContent?: boolean
+  limit?: number
 }): Promise<PostApiItem[]> {
   let query = supabaseAdmin
     .from('posts')
-    .select('*')
+    .select(
+      options?.includeContent === false
+        ? 'id, slug, title, summary, image_url, author, published_at, published'
+        : '*'
+    )
     .order('published_at', { ascending: false })
 
   if (!options?.includeDrafts) {
     query = query.eq('published', true)
+  }
+
+  if (options?.limit) {
+    query = query.limit(options.limit)
   }
 
   const { data, error } = await query
@@ -117,7 +128,7 @@ export async function listPostsFromDb(options?: {
     throw error
   }
 
-  return (data as DbPost[]).map(toApiPost)
+  return (data as unknown as DbPost[]).map(toApiPost)
 }
 
 export async function getPostFromDb(

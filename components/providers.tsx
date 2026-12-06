@@ -5,7 +5,6 @@ import { ThemeProvider, useTheme } from 'next-themes'
 import { Toaster } from '@/components/ui/sonner'
 import { LanguageProvider } from '@/lib/language-context'
 import RouteProgress from '@/components/route-progress'
-import LanguageSwitchEffect from '@/components/language-switch-effect'
 import WaveDotsBackground from '@/components/wave-dots-background'
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -21,7 +20,6 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>
-        <LanguageSwitchEffect />
         {children}
         <ToasterProvider />
       </LanguageProvider>

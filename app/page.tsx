@@ -14,12 +14,14 @@ import {
 } from '@/lib/portfolioServer'
 import { getSiteUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 
-export const revalidate = 300
+// Keep the recent-articles section fresh without caching old/sampled entries
+// for the previous five-minute interval.
+export const revalidate = 60
 
 export default async function Home() {
   const [projects, posts, experiences, education, skills] = await Promise.all([
     getProjects(6),
-    getPosts(3),
+    getPosts(3, { fallbackToFiles: false }),
     getExperiencesServer(),
     getEducationServer(),
     getSkillsServer()
