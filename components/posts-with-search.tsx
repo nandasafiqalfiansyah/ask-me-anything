@@ -13,7 +13,19 @@ import { Search, X, Bookmark } from 'lucide-react'
 type TabKey = 'for-you' | 'featured' | 'web' | 'backend' | 'shopify' | 'ai'
 type SortKey = 'date-desc' | 'date-asc' | 'views-desc' | 'views-asc'
 
-export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[] }) {
+export default function PostsWithSearch({
+  posts = [],
+  totalPosts,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore
+}: {
+  posts?: PostMetadata[]
+  totalPosts?: number
+  hasMore?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
+}) {
   const safePosts = useMemo(() => (Array.isArray(posts) ? posts : []), [posts])
   const { t } = useLanguage()
   const feedTopRef = useRef<HTMLDivElement | null>(null)
@@ -45,7 +57,9 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
   }
 
   const authors = useMemo(() => {
-    const unique = new Set(safePosts.map(p => p.author).filter(Boolean) as string[])
+    const unique = new Set(
+      safePosts.map(p => p.author).filter(Boolean) as string[]
+    )
     return Array.from(unique).sort()
   }, [safePosts])
 
@@ -61,26 +75,52 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
     // 2. Tab filter (skipped when filtering by sidebar topic so topic filter always works cleanly)
     if (!selectedTopic && !showSavedOnly) {
       if (activeTab === 'featured') {
-        result = [...result].sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0)).slice(0, 6)
+        result = [...result]
+          .sort((a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0))
+          .slice(0, 6)
       } else if (activeTab === 'web') {
         result = result.filter(p => {
           const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-          return text.includes('next.js') || text.includes('nextjs') || text.includes('react') || text.includes('web') || text.includes('astro') || text.includes('mdx')
+          return (
+            text.includes('next.js') ||
+            text.includes('nextjs') ||
+            text.includes('react') ||
+            text.includes('web') ||
+            text.includes('astro') ||
+            text.includes('mdx')
+          )
         })
       } else if (activeTab === 'backend') {
         result = result.filter(p => {
           const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-          return text.includes('backend') || text.includes('distributed') || text.includes('database') || text.includes('api') || text.includes('postgresql') || text.includes('laravel') || text.includes('php')
+          return (
+            text.includes('backend') ||
+            text.includes('distributed') ||
+            text.includes('database') ||
+            text.includes('api') ||
+            text.includes('postgresql') ||
+            text.includes('laravel') ||
+            text.includes('php')
+          )
         })
       } else if (activeTab === 'shopify') {
         result = result.filter(p => {
           const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-          return text.includes('shopify') || text.includes('e-commerce') || text.includes('store')
+          return (
+            text.includes('shopify') ||
+            text.includes('e-commerce') ||
+            text.includes('store')
+          )
         })
       } else if (activeTab === 'ai') {
         result = result.filter(p => {
           const text = (p.title + ' ' + (p.summary || '')).toLowerCase()
-          return text.includes('ai') || text.includes('machine learning') || text.includes('model') || text.includes('llm')
+          return (
+            text.includes('ai') ||
+            text.includes('machine learning') ||
+            text.includes('model') ||
+            text.includes('llm')
+          )
         })
       }
     }
@@ -104,22 +144,28 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
 
     // 5. Author filter
     if (authorFilter !== 'all') {
-      result = result.filter(post => (post.author || 'Nanda Safiq') === authorFilter)
+      result = result.filter(
+        post => (post.author || 'Nanda Safiq') === authorFilter
+      )
     }
 
     // 6. Sorting
     switch (sortKey) {
       case 'date-desc':
         result.sort((a, b) => {
-          if (new Date(a.publishedAt ?? '') < new Date(b.publishedAt ?? '')) return 1
-          if (new Date(a.publishedAt ?? '') > new Date(b.publishedAt ?? '')) return -1
+          if (new Date(a.publishedAt ?? '') < new Date(b.publishedAt ?? ''))
+            return 1
+          if (new Date(a.publishedAt ?? '') > new Date(b.publishedAt ?? ''))
+            return -1
           return 0
         })
         break
       case 'date-asc':
         result.sort((a, b) => {
-          if (new Date(a.publishedAt ?? '') < new Date(b.publishedAt ?? '')) return -1
-          if (new Date(a.publishedAt ?? '') > new Date(b.publishedAt ?? '')) return 1
+          if (new Date(a.publishedAt ?? '') < new Date(b.publishedAt ?? ''))
+            return -1
+          if (new Date(a.publishedAt ?? '') > new Date(b.publishedAt ?? ''))
+            return 1
           return 0
         })
         break
@@ -132,7 +178,16 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
     }
 
     return result
-  }, [safePosts, activeTab, selectedTopic, query, authorFilter, sortKey, showSavedOnly, bookmarkedSlugs])
+  }, [
+    safePosts,
+    activeTab,
+    selectedTopic,
+    query,
+    authorFilter,
+    sortKey,
+    showSavedOnly,
+    bookmarkedSlugs
+  ])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
 
@@ -244,7 +299,8 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
         <div className='mb-6 border-b border-border/60'>
           <div className='scrollbar-none flex items-center gap-6 overflow-x-auto'>
             {tabs.map(tab => {
-              const isActive = activeTab === tab.key && !selectedTopic && !showSavedOnly
+              const isActive =
+                activeTab === tab.key && !selectedTopic && !showSavedOnly
               return (
                 <button
                   key={tab.key}
@@ -385,7 +441,13 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
 
         <div className='w-full'>
           <div className='mb-4 flex items-center justify-between text-xs text-muted-foreground'>
-            <span>Menampilkan {filtered.length} cerita / artikel</span>
+            <span>
+              Menampilkan {filtered.length}
+              {totalPosts && totalPosts > filtered.length
+                ? ` dari ${totalPosts}`
+                : ''}{' '}
+              cerita / artikel
+            </span>
             {filtered.length > 0 && <span>Diperbarui berkala</span>}
           </div>
 
@@ -413,6 +475,17 @@ export default function PostsWithSearch({ posts = [] }: { posts?: PostMetadata[]
               }}
               className='mt-8'
             />
+          )}
+          {hasMore && !isFiltered && (
+            <div className='mt-8 flex justify-center'>
+              <Button
+                variant='outline'
+                onClick={onLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? 'Memuat artikel…' : 'Muat artikel lainnya'}
+              </Button>
+            </div>
           )}
         </div>
       </div>

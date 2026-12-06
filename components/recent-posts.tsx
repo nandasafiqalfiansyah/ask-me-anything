@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useMemo } from 'react'
 import { PostMetadata } from '@/lib/posts'
 import Posts from '@/components/posts'
 import { MotionWrapper } from '@/components/motion-wrapper'
@@ -12,6 +13,22 @@ export default function RecentPosts({
   initialPosts?: PostMetadata[]
 }) {
   const { t } = useLanguage()
+  // Keep this homepage section chronological even if its data source changes
+  // (for example, a featured/popular posts query).
+  const latestPosts = useMemo(
+    () =>
+      [...initialPosts].sort((a, b) => {
+        const aDate = Date.parse(a.publishedAt ?? '')
+        const bDate = Date.parse(b.publishedAt ?? '')
+
+        // Posts without a valid publication date remain after dated posts.
+        if (Number.isNaN(aDate)) return Number.isNaN(bDate) ? 0 : 1
+        if (Number.isNaN(bDate)) return -1
+
+        return bDate - aDate
+      }),
+    [initialPosts]
+  )
 
   return (
     <section className='pb-16 sm:pb-24'>
@@ -28,7 +45,7 @@ export default function RecentPosts({
 
           <Link
             href='/posts'
-            className='hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'
+            className='hidden items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex'
           >
             <span>{t('posts_all_articles')}</span>
             <svg
@@ -46,7 +63,7 @@ export default function RecentPosts({
           </Link>
         </div>
 
-        <Posts posts={initialPosts} />
+        <Posts posts={latestPosts} />
 
         <div className='mt-8 sm:hidden'>
           <Link

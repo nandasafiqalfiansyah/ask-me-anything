@@ -1,9 +1,6 @@
 import { supabaseAdmin } from './supabaseAdmin'
-import { hasSupabaseServerConfig, listPostsFromDb, slugify } from './postsDb'
+import { hasSupabaseServerConfig, slugify } from './postsDb'
 import { PostMetadata } from './posts'
-import { getPostViewsMapStore } from './postViewsStore'
-import { getCommentCountsBySlugs } from './commentsDb'
-import { getPostLikesMapStore } from './postLikesStore'
 
 const DEVTO_API_ORIGIN = 'https://dev.to'
 
@@ -62,7 +59,6 @@ export type OpenSourceSyncResult = {
   synced: boolean
   addedCount: number
   addedPosts: PostMetadata[]
-  posts: PostMetadata[]
   source: 'dev.to'
   topic?: string
   skippedReason?: string
@@ -99,24 +95,29 @@ function sanitizeInlineProse(segment: string): string {
   return parts
     .map((part, idx) => {
       if (idx % 2 === 1) return part
-      return part
-        // Remove Liquid embeds like {% youtube ... %}
-        .replace(/\{%[\s\S]*?%\}/g, '')
-        // Remove HTML comments
-        .replace(/<!--[\s\S]*?-->/g, '')
-        // Strip dangerous HTML elements completely
-        .replace(/<(script|style|iframe|object|embed|form|svg)[^>]*>[\s\S]*?<\/\1>/gi, '')
-        // Convert simple <br> tags to newlines
-        .replace(/<br\s*\/?>/gi, '\n')
-        // Strip remaining raw HTML tags
-        .replace(/<\/?[a-zA-Z][^>]*>/g, '')
-        // Neutralize unsafe URI schemes inside Markdown links/images
-        .replace(/\]\(\s*(?:javascript|vbscript|data):[^)]*\)/gi, '](#)')
-        // Neutralize MDX expression braces and stray angle brackets
-        .replace(/\{/g, '\\{')
-        .replace(/\}/g, '\\}')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
+      return (
+        part
+          // Remove Liquid embeds like {% youtube ... %}
+          .replace(/\{%[\s\S]*?%\}/g, '')
+          // Remove HTML comments
+          .replace(/<!--[\s\S]*?-->/g, '')
+          // Strip dangerous HTML elements completely
+          .replace(
+            /<(script|style|iframe|object|embed|form|svg)[^>]*>[\s\S]*?<\/\1>/gi,
+            ''
+          )
+          // Convert simple <br> tags to newlines
+          .replace(/<br\s*\/?>/gi, '\n')
+          // Strip remaining raw HTML tags
+          .replace(/<\/?[a-zA-Z][^>]*>/g, '')
+          // Neutralize unsafe URI schemes inside Markdown links/images
+          .replace(/\]\(\s*(?:javascript|vbscript|data):[^)]*\)/gi, '](#)')
+          // Neutralize MDX expression braces and stray angle brackets
+          .replace(/\{/g, '\\{')
+          .replace(/\}/g, '\\}')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+      )
     })
     .join('')
 }
@@ -156,7 +157,12 @@ export function sanitizeMarkdownForMdx(
       inCodeFence = !inCodeFence
       // Normalize fence language to simple safe identifier
       if (inCodeFence) {
-        const lang = trimmed.slice(3).trim().split(/\s+/)[0]?.replace(/[^a-zA-Z0-9_-]/g, '') || ''
+        const lang =
+          trimmed
+            .slice(3)
+            .trim()
+            .split(/\s+/)[0]
+            ?.replace(/[^a-zA-Z0-9_-]/g, '') || ''
         outLines.push('```' + lang)
       } else {
         outLines.push('```')
@@ -199,7 +205,10 @@ export function sanitizeMarkdownForMdx(
     cleaned = `${cleaned.slice(0, 18000).trim()}\n\n...`
   }
 
-  const tagBadges = meta.tags.length > 0 ? `Topik: ${meta.tags.map(t => `\`#${t}\``).join(' ')}` : ''
+  const tagBadges =
+    meta.tags.length > 0
+      ? `Topik: ${meta.tags.map(t => `\`#${t}\``).join(' ')}`
+      : ''
   const attributionLines = [
     '',
     '---',
@@ -236,28 +245,6 @@ async function fetchJsonWithTimeout<T>(url: string): Promise<T> {
   }
 }
 
-async function getCurrentPostsMetadata(): Promise<PostMetadata[]> {
-  const rows = await listPostsFromDb()
-  const slugs = rows.map(r => r.slug)
-  const [viewsMap, commentsMap, likesData] = await Promise.all([
-    getPostViewsMapStore(slugs),
-    getCommentCountsBySlugs(slugs),
-    getPostLikesMapStore(slugs)
-  ])
-  return rows.map(post => ({
-    title: post.title,
-    summary: post.summary,
-    image: post.image,
-    author: post.author,
-    publishedAt: post.publishedAt,
-    published: post.published,
-    slug: post.slug,
-    viewCount: viewsMap[post.slug] ?? 0,
-    commentCount: commentsMap[post.slug] ?? 0,
-    likeCount: likesData.counts[post.slug] ?? 0
-  }))
-}
-
 async function runSyncInternal(options: {
   limit: number
 }): Promise<OpenSourceSyncResult> {
@@ -266,27 +253,32 @@ async function runSyncInternal(options: {
       synced: false,
       addedCount: 0,
       addedPosts: [],
-      posts: [],
       source: 'dev.to',
       skippedReason: 'supabase_not_configured'
     }
   }
 
   const now = Date.now()
-  if (lastSyncCompletedAt > 0 && now - lastSyncCompletedAt < AUTO_SYNC_COOLDOWN_MS) {
-    const posts = await getCurrentPostsMetadata()
+  if (
+    lastSyncCompletedAt > 0 &&
+    now - lastSyncCompletedAt < AUTO_SYNC_COOLDOWN_MS
+  ) {
     return {
       synced: false,
       addedCount: 0,
       addedPosts: [],
-      posts,
       source: 'dev.to',
       skippedReason: 'cooldown_active'
     }
   }
 
-  const existingRows = await listPostsFromDb({ includeDrafts: true })
-  const existingSlugs = new Set(existingRows.map(r => r.slug))
+  // Only slugs are required for duplicate detection; never load every article's
+  // Markdown body during an automatic sync.
+  const { data: existingRows, error: existingRowsError } = await supabaseAdmin
+    .from('posts')
+    .select('slug')
+  if (existingRowsError) throw existingRowsError
+  const existingSlugs = new Set((existingRows ?? []).map(row => row.slug))
 
   let topic: string = CURATED_TOPICS[topicCursor % CURATED_TOPICS.length]
   let candidates: DevToArticleSummary[] = []
@@ -328,7 +320,9 @@ async function runSyncInternal(options: {
       }
 
       const tags = Array.isArray(detail.tag_list)
-        ? detail.tag_list.filter((t): t is string => typeof t === 'string').slice(0, 5)
+        ? detail.tag_list
+            .filter((t): t is string => typeof t === 'string')
+            .slice(0, 5)
         : typeof detail.tag_list === 'string'
           ? detail.tag_list
               .split(',')
@@ -356,7 +350,8 @@ async function runSyncInternal(options: {
         (detail.description || candidate.description || '')
           .replace(/\s+/g, ' ')
           .trim()
-          .slice(0, 240) || `Artikel open-source tentang ${tags.join(', ') || topic}.`
+          .slice(0, 240) ||
+        `Artikel open-source tentang ${tags.join(', ') || topic}.`
 
       const publishedAt = detail.published_at
         ? new Date(detail.published_at).toISOString().slice(0, 10)
@@ -374,7 +369,9 @@ async function runSyncInternal(options: {
           published: true,
           content: safeContent
         })
-        .select('slug, title, summary, image_url, author, published_at, published')
+        .select(
+          'slug, title, summary, image_url, author, published_at, published'
+        )
         .single()
 
       if (error) {
@@ -383,7 +380,10 @@ async function runSyncInternal(options: {
           existingSlugs.add(slug)
           continue
         }
-        console.error('Failed to insert scraped open-source post:', error.message)
+        console.error(
+          'Failed to insert scraped open-source post:',
+          error.message
+        )
         continue
       }
 
@@ -409,13 +409,10 @@ async function runSyncInternal(options: {
   }
 
   lastSyncCompletedAt = Date.now()
-  const posts = await getCurrentPostsMetadata()
-
   return {
     synced: true,
     addedCount: addedPosts.length,
     addedPosts,
-    posts,
     source: 'dev.to',
     topic
   }

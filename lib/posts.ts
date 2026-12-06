@@ -36,6 +36,12 @@ export type PostMetadata = {
   tags?: string[]
 }
 
+export type PostsPage = {
+  posts: PostMetadata[]
+  hasMore: boolean
+  total: number
+}
+
 function isValidSlug(slug: string): boolean {
   return SLUG_REGEX.test(slug)
 }
@@ -117,7 +123,10 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
   if (hasSupabaseServerConfig()) {
     try {
       const timeoutPromise = new Promise<any[]>((_, reject) =>
-        setTimeout(() => reject(new Error('Supabase posts query timed out')), 2500)
+        setTimeout(
+          () => reject(new Error('Supabase posts query timed out')),
+          2500
+        )
       )
       const rows = await Promise.race([listPostsFromDb(), timeoutPromise])
       const postList = limit ? rows.slice(0, limit) : rows
@@ -158,6 +167,85 @@ export async function getPosts(limit?: number): Promise<PostMetadata[]> {
     commentCount: commentsMap[post.slug] ?? 0,
     likeCount: likesData.counts[post.slug] ?? 0
   }))
+}
+
+/**
+ * Fetch a small chronological slice for the public archive.  Keeping the
+ * payload bounded is important once imported articles grow beyond a handful.
+ */
+export async function getPostsPage({
+  page = 1,
+  limit = 24
+}: {
+  page?: number
+  limit?: number
+} = {}): Promise<PostsPage> {
+  const safePage = Math.max(1, Math.floor(page))
+  const safeLimit = Math.min(48, Math.max(1, Math.floor(limit)))
+  const offset = (safePage - 1) * safeLimit
+
+  if (hasSupabaseServerConfig()) {
+    try {
+      const { supabaseAdmin } = await import('./supabaseAdmin')
+      const { data, error, count } = await supabaseAdmin
+        .from('posts')
+        .select('slug, title, summary, image_url, author, published_at', {
+          count: 'exact'
+        })
+        .eq('published', true)
+        .order('published_at', { ascending: false })
+        .range(offset, offset + safeLimit - 1)
+
+      if (error) throw error
+
+      const rows = data ?? []
+      const slugs = rows.map(row => row.slug)
+      const [viewsMap, commentsMap, likesData] = await Promise.all([
+        getPostViewsMap(slugs),
+        getCommentCountsBySlugs(slugs),
+        getPostLikesMapStore(slugs)
+      ])
+      const total = count ?? rows.length
+
+      return {
+        posts: rows.map(row => ({
+          title: row.title,
+          summary: row.summary,
+          image: row.image_url,
+          author: row.author,
+          publishedAt: row.published_at,
+          slug: row.slug,
+          viewCount: viewsMap[row.slug] ?? 0,
+          commentCount: commentsMap[row.slug] ?? 0,
+          likeCount: likesData.counts[row.slug] ?? 0
+        })),
+        hasMore: offset + rows.length < total,
+        total
+      }
+    } catch (error) {
+      console.error('Error fetching a page of posts from Supabase:', error)
+    }
+  }
+
+  const allPosts = await getPostsFromFiles()
+  const posts = allPosts.slice(offset, offset + safeLimit)
+  const slugs = posts.map(post => post.slug)
+  const [viewsMap, commentsMap, likesData] = await Promise.all([
+    getPostViewsMap(slugs),
+    getCommentCountsBySlugs(slugs),
+    getPostLikesMapStore(slugs)
+  ])
+
+  return {
+    posts: posts.map(post => ({
+      ...post,
+      viewCount: viewsMap[post.slug] ?? 0,
+      commentCount: commentsMap[post.slug] ?? 0,
+      likeCount: likesData.counts[post.slug] ?? 0
+    })),
+    hasMore: offset + posts.length < allPosts.length,
+    total: allPosts.length
+  }
 }
 
 export async function getPostsForSitemap(): Promise<PostMetadata[]> {

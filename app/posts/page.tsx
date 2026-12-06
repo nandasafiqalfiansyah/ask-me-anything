@@ -1,8 +1,6 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
-import { getPosts } from '@/lib/posts'
+import { getPostsPage } from '@/lib/posts'
 import { getSiteUrl, SITE_NAME } from '@/lib/site'
-import { formatDate } from '@/lib/utils'
 import PostsPageClient from '@/components/posts-page-client'
 
 export const revalidate = 300
@@ -47,10 +45,11 @@ export const metadata: Metadata = {
 }
 
 export default async function PostsPage() {
-  const posts = await getPosts().catch(error => {
+  const initialPage = await getPostsPage({ limit: 24 }).catch(error => {
     console.error('Error fetching posts in PostsPage:', error)
-    return []
+    return { posts: [], hasMore: false, total: 0 }
   })
+  const { posts, hasMore, total } = initialPage
 
   const siteUrl = getSiteUrl()
   const blogJsonLd = {
@@ -67,7 +66,7 @@ export default async function PostsPage() {
         isPartOf: { '@id': `${siteUrl}/#website` },
         mainEntity: {
           '@type': 'ItemList',
-          numberOfItems: posts.length,
+          numberOfItems: total,
           itemListElement: posts.slice(0, 20).map((post, index) => ({
             '@type': 'ListItem',
             position: index + 1,
@@ -105,50 +104,11 @@ export default async function PostsPage() {
         }}
       />
 
-      <PostsPageClient initialPosts={posts} />
-
-      {posts.length > 8 && (
-        <section
-          aria-labelledby='blog-archive-heading'
-          className='mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6'
-        >
-          <div className='rounded-2xl border border-border/60 bg-card/40 p-6 sm:p-8'>
-            <div className='mb-5 flex flex-wrap items-baseline justify-between gap-2 border-b border-border/60 pb-3'>
-              <h2
-                id='blog-archive-heading'
-                className='font-serif text-lg font-bold tracking-tight text-foreground sm:text-xl'
-              >
-                Arsip Lengkap Artikel ({posts.length})
-              </h2>
-            </div>
-            <nav aria-label='Arsip semua artikel blog'>
-              <ol className='grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2'>
-                {posts.map(post => (
-                  <li
-                    key={post.slug}
-                    className='flex items-baseline justify-between gap-3 border-b border-border/30 pb-2 text-xs'
-                  >
-                    <Link
-                      href={`/posts/${post.slug}`}
-                      className='line-clamp-1 font-medium text-foreground/90 transition-colors hover:text-primary hover:underline'
-                    >
-                      {post.title || post.slug}
-                    </Link>
-                    {post.publishedAt && (
-                      <time
-                        dateTime={post.publishedAt}
-                        className='shrink-0 font-mono text-[0.68rem] text-muted-foreground'
-                      >
-                        {formatDate(post.publishedAt)}
-                      </time>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          </div>
-        </section>
-      )}
+      <PostsPageClient
+        initialPosts={posts}
+        initialHasMore={hasMore}
+        initialTotal={total}
+      />
     </>
   )
 }
