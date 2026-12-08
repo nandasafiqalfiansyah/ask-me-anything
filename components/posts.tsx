@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import { PostMetadata } from '@/lib/posts'
 import { formatDate } from '@/lib/utils'
 import { useLanguage } from '@/lib/language-context'
+import { ResilientCoverImage } from '@/components/ndav-default-banner'
 import {
   Sparkles,
   Bookmark,
@@ -67,7 +67,13 @@ function getOrCreateVoterId(): string {
 export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: PostsProps) {
   const { language } = useLanguage()
   const [mounted, setMounted] = useState(false)
-  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null)
+  const [lightboxImage, setLightboxImage] = useState<{
+    src?: string | null
+    title: string
+    author?: string
+    publishedAt?: string
+    readTime?: string
+  } | null>(null)
   const [likes, setLikes] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {}
     posts.forEach(p => {
@@ -403,30 +409,32 @@ export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: Post
                   </div>
                 </div>
 
-                {/* Right Column: Article Thumbnail Image */}
-                {post.image ? (
-                  <div
-                    onClick={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      setLightboxImage({ src: post.image!, alt: post.title || '' })
-                    }}
-                    className='relative h-20 w-28 sm:h-24 sm:w-36 md:h-28 md:w-44 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-border/60 bg-muted shadow-xs transition-transform duration-300 hover:scale-[1.02]'
-                  >
-                    <Image
-                      src={post.image}
-                      alt={post.title || ''}
-                      fill
-                      referrerPolicy='no-referrer'
-                      className='object-cover transition-transform duration-300 group-hover:scale-[1.04]'
-                      sizes='(max-width: 640px) 112px, (max-width: 768px) 144px, 176px'
-                    />
-                  </div>
-                ) : (
-                  <div className='flex h-20 w-28 sm:h-24 sm:w-36 md:h-28 md:w-44 shrink-0 items-center justify-center rounded-xl border border-dashed border-border/60 bg-muted/30 text-xs text-muted-foreground/60'>
-                    <span>Artikel MDX</span>
-                  </div>
-                )}
+                {/* Right Column: Article Thumbnail Image (with NDAV editorial fallback) */}
+                <div
+                  onClick={(e) => {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    setLightboxImage({
+                      src: post.image,
+                      title: post.title || post.slug,
+                      author: post.author,
+                      publishedAt: post.publishedAt,
+                      readTime: getReadTime(post.summary)
+                    })
+                  }}
+                  className='relative h-20 w-28 sm:h-24 sm:w-36 md:h-28 md:w-44 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-border/60 bg-muted shadow-xs transition-transform duration-300 hover:scale-[1.02]'
+                >
+                  <ResilientCoverImage
+                    src={post.image}
+                    title={post.title || post.slug}
+                    alt={post.title || ''}
+                    author={post.author}
+                    publishedAt={post.publishedAt}
+                    readTime={getReadTime(post.summary)}
+                    variant='thumbnail'
+                    imgClassName='transition-transform duration-300 group-hover:scale-[1.04]'
+                  />
+                </div>
               </div>
             </article>
           )
@@ -456,17 +464,19 @@ export default function Posts({ posts, bookmarkedSlugs, onBookmarkChange }: Post
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className='relative max-h-[85vh] max-w-[90vw]'
+              className='relative aspect-[2/1] w-[90vw] max-w-4xl overflow-hidden rounded-xl shadow-2xl'
               onClick={(e) => e.stopPropagation()}
             >
-              <Image
+              <ResilientCoverImage
                 src={lightboxImage.src}
-                alt={lightboxImage.alt}
-                width={1200}
-                height={800}
-                referrerPolicy='no-referrer'
-                className='max-h-[85vh] w-auto rounded-xl object-contain shadow-2xl'
+                title={lightboxImage.title}
+                alt={lightboxImage.title}
+                author={lightboxImage.author}
+                publishedAt={lightboxImage.publishedAt}
+                readTime={lightboxImage.readTime}
+                variant='banner'
                 priority
+                imgClassName='object-contain bg-black/40'
               />
             </motion.div>
           </motion.div>

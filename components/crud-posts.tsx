@@ -9,6 +9,7 @@ import DragDropImageUpload from '@/components/drag-drop-image-upload'
 import Markdown from 'react-markdown'
 import { toast } from 'sonner'
 import PaginatedVirtualList from '@/components/ui/paginated-virtual-list'
+import { ResilientCoverImage } from '@/components/ndav-default-banner'
 import {
   FileText,
   Plus,
@@ -401,19 +402,16 @@ export default function CrudPosts() {
         {/* Article Preview Card */}
         <div className='rounded-2xl border border-border/80 bg-card p-6 shadow-xs sm:p-8'>
           {/* Banner Image */}
-          {editingPost.image && (
-            <div className='mb-6 overflow-hidden rounded-xl border border-border/60'>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={editingPost.image}
-                alt={editingPost.title}
-                className='h-64 w-full object-cover sm:h-80'
-                onError={e => {
-                  e.currentTarget.style.display = 'none'
-                }}
-              />
-            </div>
-          )}
+          <div className='mb-6 aspect-[2/1] w-full overflow-hidden rounded-xl border border-border/60 bg-muted'>
+            <ResilientCoverImage
+              src={editingPost.image}
+              title={editingPost.title || editingPost.slug}
+              alt={editingPost.title}
+              author={editingPost.author}
+              publishedAt={editingPost.publishedAt}
+              variant='banner'
+            />
+          </div>
 
           {/* Meta Info */}
           <div className='flex flex-wrap items-center gap-2 mb-3'>
@@ -920,24 +918,17 @@ export default function CrudPosts() {
               <div className='group relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/90 p-4 transition-all duration-200 hover:border-primary/40 hover:bg-card hover:shadow-xs sm:flex-row sm:items-center sm:justify-between'>
                 {/* Left: Thumbnail & Main Info */}
                 <div className='flex items-start gap-3.5 min-w-0 flex-1'>
-                  {post.image ? (
-                    <div className='relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-xl border border-border/80 bg-muted'>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={post.image}
-                        alt={post.title}
-                        loading='lazy'
-                        className='h-full w-full object-cover transition-transform duration-300 group-hover:scale-105'
-                        onError={e => {
-                          e.currentTarget.style.display = 'none'
-                        }}
-                      />
-                    </div>
-                  ) : (
-                    <div className='flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary'>
-                      <FileText className='h-6 w-6 opacity-80' />
-                    </div>
-                  )}
+                  <div className='relative h-14 w-20 sm:h-16 sm:w-24 shrink-0 overflow-hidden rounded-xl border border-border/80 bg-muted'>
+                    <ResilientCoverImage
+                      src={post.image}
+                      title={post.title || post.slug}
+                      alt={post.title}
+                      author={post.author}
+                      publishedAt={post.publishedAt}
+                      variant='thumbnail'
+                      imgClassName='transition-transform duration-300 group-hover:scale-105'
+                    />
+                  </div>
 
                   <div className='min-w-0 flex-1 space-y-1'>
                     <div className='flex flex-wrap items-center gap-2'>

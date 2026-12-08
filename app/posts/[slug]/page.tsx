@@ -239,7 +239,14 @@ export default async function Post({ params }: { params: { slug: string } }) {
         </div>
       </header>
 
-      {image && <PostBannerImage src={image} alt={title || ''} />}
+      <PostBannerImage
+        src={image}
+        alt={title || ''}
+        title={title || slug}
+        author={author}
+        publishedAt={publishedAt}
+        readingTime={readingTime}
+      />
 
       <div className='mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6'>
         <div className='prose prose-lg max-w-none dark:prose-invert'>

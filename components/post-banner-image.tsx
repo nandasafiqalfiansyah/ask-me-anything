@@ -1,19 +1,32 @@
 'use client'
 
-import Image from 'next/image'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Cross2Icon } from '@radix-ui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
+import { ResilientCoverImage } from '@/components/ndav-default-banner'
 
 interface PostBannerImageProps {
-  src: string
+  src?: string | null
   alt: string
+  title?: string
+  author?: string
+  publishedAt?: string
+  readingTime?: number
 }
 
-export default function PostBannerImage({ src, alt }: PostBannerImageProps) {
+export default function PostBannerImage({
+  src,
+  alt,
+  title,
+  author,
+  publishedAt,
+  readingTime
+}: PostBannerImageProps) {
   const [isOpen, setIsOpen] = useState(false)
 
   const closeLightbox = useCallback(() => setIsOpen(false), [])
+  const resolvedTitle = title || alt || 'NDAV Software Engineering'
+  const readTimeLabel = readingTime ? `${readingTime} min read` : undefined
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
@@ -33,27 +46,33 @@ export default function PostBannerImage({ src, alt }: PostBannerImageProps) {
     <>
       <div className='mx-auto mt-10 w-full max-w-6xl px-4 sm:mt-12 sm:px-6'>
         <div
-          className='group/banner relative aspect-[2/1] cursor-pointer overflow-hidden rounded-lg border border-border/60 bg-muted'
+          className='group/banner relative aspect-[2/1] cursor-pointer overflow-hidden rounded-xl border border-border/60 bg-muted'
           onClick={() => setIsOpen(true)}
         >
-          <Image
+          <ResilientCoverImage
             src={src}
-            alt={alt}
-            referrerPolicy='no-referrer'
-            className='object-cover transition-transform duration-300 group-hover/banner:scale-[1.02]'
-            fill
+            title={resolvedTitle}
+            alt={alt || resolvedTitle}
+            author={author}
+            publishedAt={publishedAt}
+            readTime={readTimeLabel}
+            variant='banner'
             priority
-            sizes='(max-width: 768px) 100vw, 768px'
+            imgClassName='transition-transform duration-300 group-hover/banner:scale-[1.02]'
           />
-          <div className='absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover/banner:bg-black/20'>
+          <div className='pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition-colors duration-300 group-hover/banner:bg-black/15'>
             <svg
-              className='h-8 w-8 text-white opacity-0 transition-opacity duration-300 group-hover/banner:opacity-100'
+              className='h-8 w-8 text-white drop-shadow-md opacity-0 transition-opacity duration-300 group-hover/banner:opacity-100'
               fill='none'
               viewBox='0 0 24 24'
               stroke='currentColor'
               strokeWidth={2}
             >
-              <path strokeLinecap='round' strokeLinejoin='round' d='M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6' />
+              <path
+                strokeLinecap='round'
+                strokeLinejoin='round'
+                d='M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6'
+              />
             </svg>
           </div>
         </div>
@@ -82,17 +101,19 @@ export default function PostBannerImage({ src, alt }: PostBannerImageProps) {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className='relative max-h-[85vh] max-w-[90vw]'
+              className='relative aspect-[2/1] w-[92vw] max-w-5xl overflow-hidden rounded-xl shadow-2xl'
               onClick={(e) => e.stopPropagation()}
             >
-              <Image
+              <ResilientCoverImage
                 src={src}
-                alt={alt}
-                width={1200}
-                height={800}
-                referrerPolicy='no-referrer'
-                className='max-h-[85vh] w-auto rounded-lg object-contain'
+                title={resolvedTitle}
+                alt={alt || resolvedTitle}
+                author={author}
+                publishedAt={publishedAt}
+                readTime={readTimeLabel}
+                variant='banner'
                 priority
+                imgClassName='object-contain bg-black/40'
               />
             </motion.div>
           </motion.div>
