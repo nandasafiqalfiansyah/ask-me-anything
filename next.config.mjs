@@ -67,10 +67,6 @@ const nextConfig = phase => ({
     return {
       beforeFiles: [
         {
-          source: '/sitemap.xml',
-          destination: '/api/sitemap'
-        },
-        {
           source: '/rss.xml',
           destination: '/api/rss'
         },

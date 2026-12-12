@@ -27,6 +27,7 @@ import PostShare from '@/components/post-share'
 import PostBannerImage from '@/components/post-banner-image'
 
 export const revalidate = 300
+export const dynamicParams = true
 
 export async function generateStaticParams() {
   const posts = await getPostsForSitemap().catch(() => [])
@@ -65,6 +66,17 @@ export async function generateMetadata({
     authors: author ? [{ name: author, url: siteUrl }] : [{ name: SITE_NAME, url: siteUrl }],
     alternates: {
       canonical: canonicalPath
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1
+      }
     },
     openGraph: {
       title,

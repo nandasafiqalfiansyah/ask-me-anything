@@ -15,6 +15,7 @@ const STATIC_PATHS = [
   '/posts',
   '/projects',
   '/certificate',
+  '/order',
   '/contact',
   '/privacy'
 ]
@@ -42,23 +43,34 @@ export async function GET(request: Request) {
   const latestPostDate =
     posts.length > 0 ? toValidDate(posts[0]?.publishedAt) : new Date()
 
-  const entries: string[] = [
-    ...STATIC_PATHS.map(path =>
-      buildUrlEntry(`${siteUrl}${path}`, latestPostDate)
-    ),
-    ...posts.map(post =>
-      buildUrlEntry(
-        `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
-        toValidDate(post.publishedAt)
-      )
-    ),
-    ...projects.map(project =>
-      buildUrlEntry(
-        `${siteUrl}/projects/${encodeURIComponent(project.slug)}`,
-        toValidDate(project.publishedAt)
-      )
+  const seen = new Set<string>()
+  const entries: string[] = []
+
+  const addEntry = (loc: string, lastmod: Date) => {
+    if (seen.has(loc)) return
+    seen.add(loc)
+    entries.push(buildUrlEntry(loc, lastmod))
+  }
+
+  for (const path of STATIC_PATHS) {
+    addEntry(`${siteUrl}${path}`, latestPostDate)
+  }
+
+  for (const post of posts) {
+    if (!post.slug) continue
+    addEntry(
+      `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
+      toValidDate(post.publishedAt)
     )
-  ]
+  }
+
+  for (const project of projects) {
+    if (!project.slug) continue
+    addEntry(
+      `${siteUrl}/projects/${encodeURIComponent(project.slug)}`,
+      toValidDate(project.publishedAt)
+    )
+  }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

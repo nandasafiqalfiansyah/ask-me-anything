@@ -1,6 +1,6 @@
 import { getPostsForSitemap } from '@/lib/posts'
 import { getSiteUrl } from '@/lib/site'
-import { escapeXml, toAbsoluteUrl, toValidDate } from '@/lib/xml'
+import { escapeXml, toValidDate } from '@/lib/xml'
 import {
   createCompressedXmlResponse,
   createXmlHeadResponse
@@ -8,6 +8,15 @@ import {
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+function buildUrlEntry(loc: string, lastmod: Date): string {
+  return [
+    '  <url>',
+    `    <loc>${escapeXml(loc)}</loc>`,
+    `    <lastmod>${lastmod.toISOString()}</lastmod>`,
+    '  </url>'
+  ].join('\n')
+}
 
 export async function HEAD() {
   return createXmlHeadResponse()
@@ -20,43 +29,28 @@ export async function GET(request: Request) {
   const latestDate =
     posts.length > 0 ? toValidDate(posts[0]?.publishedAt) : new Date()
 
-  const indexEntry = [
-    '  <url>',
-    `    <loc>${escapeXml(`${siteUrl}/posts`)}</loc>`,
-    `    <lastmod>${latestDate.toISOString()}</lastmod>`,
-    '  </url>'
-  ].join('\n')
+  const seen = new Set<string>()
+  const entries: string[] = []
 
-  const postEntries = posts
-    .map(post => {
-      const postUrl = `${siteUrl}/posts/${encodeURIComponent(post.slug)}`
-      const lastmod = toValidDate(post.publishedAt).toISOString()
-      const imageUrl = toAbsoluteUrl(post.image, siteUrl)
+  const addEntry = (loc: string, lastmod: Date) => {
+    if (seen.has(loc)) return
+    seen.add(loc)
+    entries.push(buildUrlEntry(loc, lastmod))
+  }
 
-      const imageBlock = imageUrl
-        ? [
-            '    <image:image>',
-            `      <image:loc>${escapeXml(imageUrl)}</image:loc>`,
-            '    </image:image>'
-          ].join('\n')
-        : ''
+  addEntry(`${siteUrl}/posts`, latestDate)
 
-      return [
-        '  <url>',
-        `    <loc>${escapeXml(postUrl)}</loc>`,
-        `    <lastmod>${lastmod}</lastmod>`,
-        imageBlock,
-        '  </url>'
-      ]
-        .filter(Boolean)
-        .join('\n')
-    })
-    .join('\n')
+  for (const post of posts) {
+    if (!post.slug) continue
+    addEntry(
+      `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
+      toValidDate(post.publishedAt)
+    )
+  }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${indexEntry}
-${postEntries}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries.join('\n')}
 </urlset>
 `
 

@@ -257,50 +257,80 @@ export async function getPostsPage({
 }
 
 export async function getPostsForSitemap(): Promise<PostMetadata[]> {
+  const localPosts = await getPostsFromFiles().catch(() => [])
+  const merged = new Map<string, PostMetadata>()
+
+  for (const post of localPosts) {
+    if (post.slug) {
+      merged.set(post.slug, post)
+    }
+  }
+
   if (hasSupabaseServerConfig()) {
     try {
       const { supabaseAdmin } = await import('./supabaseAdmin')
-      const queryPromise = supabaseAdmin
-        .from('posts')
-        .select('slug, title, summary, image_url, author, published_at')
-        .eq('published', true)
-        .order('published_at', { ascending: false }) as unknown as Promise<{
-        data: Array<{
+      const PAGE_SIZE = 1000
+      const MAX_PAGES = 10
+
+      const fetchAllFromDb = async () => {
+        const collected: Array<{
           slug: string
           title: string
           summary: string | null
           image_url: string | null
           author: string | null
           published_at: string
-        }> | null
-        error: unknown
-      }>
+        }> = []
 
-      const timeoutPromise = new Promise<{ data: null; error: Error }>(
-        (_, reject) =>
-          setTimeout(
-            () => reject(new Error('Supabase sitemap posts query timed out')),
-            2500
-          )
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const from = page * PAGE_SIZE
+          const to = from + PAGE_SIZE - 1
+          const { data, error } = await supabaseAdmin
+            .from('posts')
+            .select('slug, title, summary, image_url, author, published_at')
+            .eq('published', true)
+            .order('published_at', { ascending: false })
+            .range(from, to)
+
+          if (error) throw error
+          if (!Array.isArray(data) || data.length === 0) break
+
+          collected.push(...data)
+          if (data.length < PAGE_SIZE) break
+        }
+
+        return collected
+      }
+
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error('Supabase sitemap posts query timed out')),
+          10000
+        )
       )
 
-      const { data, error } = await Promise.race([queryPromise, timeoutPromise])
-      if (!error && Array.isArray(data) && data.length > 0) {
-        return data.map(row => ({
+      const dbRows = await Promise.race([fetchAllFromDb(), timeoutPromise])
+      for (const row of dbRows) {
+        if (!row.slug) continue
+        merged.set(row.slug, {
           slug: row.slug,
           title: row.title,
           summary: row.summary ?? '',
           image: row.image_url ?? undefined,
           author: row.author ?? 'Nanda Safiq Alfiansyah',
           publishedAt: row.published_at
-        }))
+        })
       }
     } catch (error) {
       console.error('Error fetching posts for sitemap:', error)
     }
   }
 
-  return getPostsFromFiles()
+  return Array.from(merged.values()).sort(
+    (a, b) =>
+      new Date(b.publishedAt ?? 0).getTime() -
+      new Date(a.publishedAt ?? 0).getTime()
+  )
 }
 
 export async function getRelatedPosts(

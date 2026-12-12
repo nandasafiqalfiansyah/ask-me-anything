@@ -18,6 +18,7 @@ const staticRoutes: string[] = [
   '/posts',
   '/projects',
   '/certificate',
+  '/order',
   '/contact',
   '/privacy'
 ]
@@ -32,20 +33,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const latestPostDate =
     posts.length > 0 ? toValidDate(posts[0]?.publishedAt) : new Date()
 
-  const staticEntries: MetadataRoute.Sitemap = staticRoutes.map(path => ({
-    url: `${siteUrl}${path}`,
-    lastModified: latestPostDate
-  }))
+  const seen = new Set<string>()
+  const entries: MetadataRoute.Sitemap = []
 
-  const postEntries: MetadataRoute.Sitemap = posts.map(post => ({
-    url: `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
-    lastModified: toValidDate(post.publishedAt)
-  }))
+  const addEntry = (url: string, lastModified: Date) => {
+    if (seen.has(url)) return
+    seen.add(url)
+    entries.push({ url, lastModified })
+  }
 
-  const projectEntries: MetadataRoute.Sitemap = projects.map(project => ({
-    url: `${siteUrl}/projects/${encodeURIComponent(project.slug)}`,
-    lastModified: toValidDate(project.publishedAt)
-  }))
+  for (const path of staticRoutes) {
+    addEntry(`${siteUrl}${path}`, latestPostDate)
+  }
 
-  return [...staticEntries, ...postEntries, ...projectEntries]
+  for (const post of posts) {
+    if (!post.slug) continue
+    addEntry(
+      `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
+      toValidDate(post.publishedAt)
+    )
+  }
+
+  for (const project of projects) {
+    if (!project.slug) continue
+    addEntry(
+      `${siteUrl}/projects/${encodeURIComponent(project.slug)}`,
+      toValidDate(project.publishedAt)
+    )
+  }
+
+  return entries
 }
